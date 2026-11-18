@@ -1,0 +1,188 @@
+{% extends "torneos/base.html" %}
+
+
+{% block content %}
+
+<div class="py-3">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-7">
+
+            <div class="mb-4">
+
+                <p
+                    class="text-uppercase
+                           text-secondary
+                           small
+                           fw-semibold
+                           mb-1"
+                >
+                    Administración
+                </p>
+
+                <h1 class="h2 fw-bold mb-2">
+                    Generar bracket
+                </h1>
+
+                <p class="text-secondary mb-0">
+                    {{ torneo.nombre }}
+                </p>
+
+            </div>
+
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm"
+            >
+
+                <div class="card-body p-4">
+
+                    <div
+                        class="alert
+                               alert-light
+                               border"
+                    >
+
+                        Participantes aprobados:
+
+                        <strong>
+                            {{ participantes_aprobados }}
+                        </strong>
+
+                    </div>
+
+
+                    <form method="post">
+
+                        {% csrf_token %}
+
+
+                        <div class="mb-4">
+
+                            <label
+                                for="tipo"
+                                class="form-label fw-semibold"
+                            >
+                                Tipo de eliminación
+                            </label>
+
+                            <select
+                                id="tipo"
+                                name="tipo"
+                                class="form-select"
+                                required
+                            >
+
+                                <option value="">
+                                    Selecciona una opción
+                                </option>
+
+                                <option value="eliminacion_simple">
+                                    Eliminación simple
+                                </option>
+
+                                <option value="eliminacion_doble">
+                                    Eliminación doble
+                                </option>
+
+                            </select>
+
+                            <div class="form-text">
+                                La eliminación doble requiere
+                                actualmente 4 u 8 participantes.
+                            </div>
+
+                        </div>
+
+
+                        <div class="mb-4">
+
+                            <label
+                                for="mejor_de"
+                                class="form-label fw-semibold"
+                            >
+                                Formato de las series
+                            </label>
+
+                            <select
+                                id="mejor_de"
+                                name="mejor_de"
+                                class="form-select"
+                                required
+                            >
+
+                                <option value="">
+                                    Selecciona una opción
+                                </option>
+
+                                <option value="1">
+                                    Mejor de 1
+                                </option>
+
+                                <option value="3">
+                                    Mejor de 3
+                                </option>
+
+                                <option value="5">
+                                    Mejor de 5
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div
+                            class="alert
+                                   alert-warning"
+                        >
+
+                            Una vez generado el bracket,
+                            la estructura competitiva del
+                            torneo quedará creada.
+
+                        </div>
+
+
+                        <div
+                            class="d-flex
+                                   justify-content-end
+                                   gap-2"
+                        >
+
+                            <a
+                                href="{% url 'torneos:administrar_torneo' torneo.id_torneo_pk %}"
+                                class="btn btn-outline-secondary"
+                            >
+                                Cancelar
+                            </a>
+
+
+                            <button
+                                type="submit"
+                                class="btn btn-success"
+                                onclick="return confirm(
+                                    '¿Deseas generar este bracket?'
+                                );"
+                            >
+                                Generar bracket
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

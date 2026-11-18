@@ -1,0 +1,587 @@
+{% extends "torneos/base.html" %}
+
+{% block title %}
+    Dashboard | Sistema de Torneos
+{% endblock %}
+
+
+{% block content %}
+
+    <div class="page-header">
+
+        <p
+            class="text-uppercase
+                   text-secondary
+                   small fw-semibold mb-1"
+        >
+            Panel general
+        </p>
+
+        <h1 class="fw-bold mb-2">
+            Dashboard
+        </h1>
+
+        <p class="text-secondary mb-0">
+            Resumen general de la actividad
+            del sistema de torneos.
+        </p>
+
+    </div>
+
+
+    <div class="row g-3 mb-5">
+
+        <div class="col-6 col-lg">
+
+            <div class="card stat-card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <p class="text-secondary small mb-1">
+                        Torneos
+                    </p>
+
+                    <p class="display-6 fw-bold mb-0">
+                        {{ total_torneos }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-6 col-lg">
+
+            <div class="card stat-card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <p class="text-secondary small mb-1">
+                        Activos
+                    </p>
+
+                    <p
+                        class="display-6
+                               fw-bold
+                               text-primary mb-0"
+                    >
+                        {{ torneos_activos }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-6 col-lg">
+
+            <div class="card stat-card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <p class="text-secondary small mb-1">
+                        Finalizados
+                    </p>
+
+                    <p
+                        class="display-6
+                               fw-bold
+                               text-success mb-0"
+                    >
+                        {{ torneos_finalizados }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-6 col-lg">
+
+            <div class="card stat-card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <p class="text-secondary small mb-1">
+                        Jugadores
+                    </p>
+
+                    <p class="display-6 fw-bold mb-0">
+                        {{ total_jugadores }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-6 col-lg">
+
+            <div class="card stat-card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <p class="text-secondary small mb-1">
+                        Equipos
+                    </p>
+
+                    <p class="display-6 fw-bold mb-0">
+                        {{ total_equipos }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-6 col-lg">
+
+            <div class="card stat-card shadow-sm h-100">
+
+                <div class="card-body">
+
+                    <p class="text-secondary small mb-1">
+                        Partidas
+                    </p>
+
+                    <p class="display-6 fw-bold mb-0">
+                        {{ total_partidas }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="row g-4 mb-5">
+
+        <div class="col-lg-8">
+
+            <div
+                class="card content-card
+                       shadow-sm h-100"
+            >
+
+                <div class="card-body p-4">
+
+                    <div class="mb-4">
+
+                        <h2 class="h4 fw-bold mb-1">
+                            Mejores jugadores
+                        </h2>
+
+                        <p class="text-secondary mb-0">
+                            Top 5 por porcentaje
+                            de victorias.
+                        </p>
+
+                    </div>
+
+
+                    {% if grafico_jugadores_labels %}
+
+                        <div style="height: 330px;">
+
+                            <canvas
+                                id="graficoJugadores"
+                            >
+                            </canvas>
+
+                        </div>
+
+                    {% else %}
+
+                        <div
+                            class="alert
+                                   alert-secondary mb-0"
+                        >
+                            No existen estadísticas
+                            suficientes.
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-4">
+
+            <div
+                class="card content-card
+                       shadow-sm h-100"
+            >
+
+                <div class="card-body p-4">
+
+                    <h2 class="h4 fw-bold mb-4">
+                        Estado de torneos
+                    </h2>
+
+
+                    {% for item in resumen_estados %}
+
+                        <div
+                            class="d-flex
+                                   justify-content-between
+                                   align-items-center
+                                   border-bottom py-3"
+                        >
+
+                            <span>
+                                {{ item.estado }}
+                            </span>
+
+                            <span
+                                class="badge
+                                       text-bg-dark"
+                            >
+                                {{ item.total }}
+                            </span>
+
+                        </div>
+
+                    {% empty %}
+
+                        <p class="text-secondary mb-0">
+                            No hay torneos registrados.
+                        </p>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card content-card shadow-sm mb-5">
+
+        <div class="card-body p-4">
+
+            <div class="mb-4">
+
+                <h2 class="h4 fw-bold mb-1">
+                    Mejores equipos
+                </h2>
+
+                <p class="text-secondary mb-0">
+                    Top 5 por porcentaje de victorias
+                    en torneos por equipos.
+                </p>
+
+            </div>
+
+
+            {% if grafico_equipos_labels %}
+
+                <div style="height: 330px;">
+
+                    <canvas
+                        id="graficoEquipos"
+                    >
+                    </canvas>
+
+                </div>
+
+            {% else %}
+
+                <div
+                    class="alert
+                        alert-secondary mb-0"
+                >
+                    No existen estadísticas
+                    de equipos suficientes.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div class="card content-card shadow-sm">
+
+        <div class="card-body p-4">
+
+            <div
+                class="d-flex
+                       justify-content-between
+                       align-items-center
+                       gap-3 mb-4"
+            >
+
+                <div>
+
+                    <h2 class="h4 fw-bold mb-1">
+                        Torneos recientes
+                    </h2>
+
+                    <p class="text-secondary mb-0">
+                        Últimos torneos registrados.
+                    </p>
+
+                </div>
+
+
+                <a
+                    class="btn btn-outline-dark"
+                    href="{% url 'torneos:lista_torneos' %}"
+                >
+                    Ver todos
+                </a>
+
+            </div>
+
+
+            {% if torneos_recientes %}
+
+                <div class="table-responsive">
+
+                    <table
+                        class="table table-hover
+                               align-middle mb-0"
+                    >
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Torneo</th>
+                                <th>Participación</th>
+                                <th>Modalidad</th>
+                                <th>Estado</th>
+                                <th></th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for torneo in torneos_recientes %}
+
+                                <tr>
+
+                                    <td class="fw-semibold">
+                                        {{ torneo.nombre }}
+                                    </td>
+
+                                    <td>
+                                        {{ torneo.get_tipo_participacion_display }}
+                                    </td>
+
+                                    <td>
+                                        {{ torneo.get_modalidad_display }}
+                                    </td>
+
+                                    <td>
+                                        {{ torneo.get_estado_display }}
+                                    </td>
+
+                                    <td class="text-end">
+
+                                        <a
+                                            class="btn
+                                                   btn-sm
+                                                   btn-outline-dark"
+                                            href="{% url 'torneos:detalle_torneo' torneo.id_torneo_pk %}"
+                                        >
+                                            Ver
+                                        </a>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div
+                    class="alert alert-secondary mb-0"
+                >
+                    No hay torneos registrados.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    {{ grafico_jugadores_labels|json_script:"jugadores-labels" }}
+
+    {{ grafico_jugadores_valores|json_script:"jugadores-valores" }}
+
+    {{ grafico_equipos_labels|json_script:"equipos-labels" }}
+
+    {{ grafico_equipos_valores|json_script:"equipos-valores" }}
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"
+    ></script>
+
+    <script>
+
+        const elementoGrafico = (
+            document.getElementById(
+                "graficoJugadores"
+            )
+        );
+
+        if (elementoGrafico) {
+
+            const labels = JSON.parse(
+                document.getElementById(
+                    "jugadores-labels"
+                ).textContent
+            );
+
+            const valores = JSON.parse(
+                document.getElementById(
+                    "jugadores-valores"
+                ).textContent
+            );
+
+            new Chart(
+                elementoGrafico,
+                {
+                    type: "bar",
+
+                    data: {
+                        labels: labels,
+
+                        datasets: [
+                            {
+                                label: "% de victorias",
+                                data: valores,
+                                borderWidth: 1,
+                            }
+                        ],
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + "%";
+                                    }
+                                }
+                            }
+                        },
+
+                        plugins: {
+                            legend: {
+                                display: false,
+                            }
+                        }
+                    }
+                }
+            );
+
+        }
+
+        const elementoGraficoEquipos = (
+            document.getElementById(
+                "graficoEquipos"
+            )
+        );
+
+        if (elementoGraficoEquipos) {
+
+            const labelsEquipos = JSON.parse(
+                document.getElementById(
+                    "equipos-labels"
+                ).textContent
+            );
+
+            const valoresEquipos = JSON.parse(
+                document.getElementById(
+                    "equipos-valores"
+                ).textContent
+            );
+
+            new Chart(
+                elementoGraficoEquipos,
+                {
+                    type: "bar",
+
+                    data: {
+                        labels: labelsEquipos,
+
+                        datasets: [
+                            {
+                                label: "% de victorias",
+                                data: valoresEquipos,
+                                borderWidth: 1,
+                            }
+                        ],
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + "%";
+                                    }
+                                }
+                            }
+                        },
+
+                        plugins: {
+                            legend: {
+                                display: false,
+                            }
+                        }
+                    }
+                }
+            );
+
+        }
+
+    </script>
+
+{% endblock %}

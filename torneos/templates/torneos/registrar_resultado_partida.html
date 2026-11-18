@@ -1,0 +1,169 @@
+{% extends "torneos/base.html" %}
+
+
+{% block content %}
+
+<div class="py-3">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-7">
+
+            <div class="mb-4">
+
+                <p
+                    class="text-uppercase
+                           text-secondary
+                           small
+                           fw-semibold
+                           mb-1"
+                >
+                    Administración
+                </p>
+
+                <h1 class="h2 fw-bold mb-2">
+                    Registrar resultado
+                </h1>
+
+                <p class="text-secondary mb-0">
+                    {{ torneo.nombre }}
+                </p>
+
+            </div>
+
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm"
+            >
+
+                <div class="card-body p-4">
+
+                    <div class="mb-4">
+
+                        <div
+                            class="text-secondary
+                                   small
+                                   mb-1"
+                        >
+                            Enfrentamiento
+                        </div>
+
+                        <h2 class="h4 fw-bold mb-1">
+                            {{ participante_1 }}
+                            vs.
+                            {{ participante_2 }}
+                        </h2>
+
+                        <div class="text-secondary">
+                            Serie {{ partida.numero }}
+                            ·
+                            Juego {{ partida.ronda }}
+                        </div>
+
+                    </div>
+
+
+                    <form method="post">
+
+                        {% csrf_token %}
+
+
+                        <div class="row g-4">
+
+                            <div class="col-md-6">
+
+                                <label
+                                    for="marcador_participante1"
+                                    class="form-label fw-semibold"
+                                >
+                                    {{ participante_1 }}
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="marcador_participante1"
+                                    name="marcador_participante1"
+                                    class="form-control"
+                                    min="0"
+                                    required
+                                >
+
+                            </div>
+
+
+                            <div class="col-md-6">
+
+                                <label
+                                    for="marcador_participante2"
+                                    class="form-label fw-semibold"
+                                >
+                                    {{ participante_2 }}
+                                </label>
+
+                                <input
+                                    type="number"
+                                    id="marcador_participante2"
+                                    name="marcador_participante2"
+                                    class="form-control"
+                                    min="0"
+                                    required
+                                >
+
+                            </div>
+
+                        </div>
+
+
+                        <div
+                            class="alert
+                                   alert-warning
+                                   mt-4"
+                        >
+                            Verifica el resultado antes
+                            de guardarlo. No se permiten
+                            empates.
+                        </div>
+
+
+                        <div
+                            class="d-flex
+                                   justify-content-end
+                                   gap-2
+                                   mt-4"
+                        >
+
+                            <a
+                                href="{% url 'torneos:administrar_resultados_torneo' torneo.id_torneo_pk %}"
+                                class="btn btn-outline-secondary"
+                            >
+                                Cancelar
+                            </a>
+
+
+                            <button
+                                type="submit"
+                                class="btn btn-danger"
+                                onclick="return confirm(
+                                    '¿Confirmas este resultado?'
+                                );"
+                            >
+                                Guardar resultado
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

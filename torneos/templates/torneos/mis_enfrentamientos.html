@@ -1,0 +1,202 @@
+{% extends "torneos/base.html" %}
+
+{% block title %}
+    Mis enfrentamientos | Sistema de Torneos
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-header">
+
+    <p
+        class="text-uppercase
+               text-secondary
+               small fw-semibold mb-1"
+    >
+        Jugador
+    </p>
+
+    <h1 class="fw-bold mb-2">
+        Mis enfrentamientos
+    </h1>
+
+    <p class="text-secondary mb-0">
+        Consulta tus partidas pendientes
+        individuales y por equipos.
+    </p>
+
+</div>
+
+
+<div class="card content-card shadow-sm">
+
+    <div class="card-body p-4">
+
+        {% if enfrentamientos %}
+
+            <div class="row g-4">
+
+                {% for enfrentamiento in enfrentamientos %}
+
+                    <div class="col-md-6">
+
+                        <div
+                            class="border
+                                   rounded-3
+                                   p-4 h-100"
+                        >
+
+                            <div
+                                class="d-flex
+                                       justify-content-between
+                                       align-items-start
+                                       gap-3 mb-3"
+                            >
+
+                                <div>
+
+                                    <p
+                                        class="text-secondary
+                                               small mb-1"
+                                    >
+                                        {{ enfrentamiento.torneo.nombre }}
+                                    </p>
+
+                                    <h2 class="h5 fw-bold mb-0">
+                                        Partida
+                                        {{ enfrentamiento.partida.numero }}
+                                    </h2>
+
+                                </div>
+
+
+                                {% if enfrentamiento.tipo == "equipo" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-primary"
+                                    >
+                                        Equipo
+                                    </span>
+
+                                {% else %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-dark"
+                                    >
+                                        Individual
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div
+                                class="bg-light
+                                       rounded-3
+                                       p-3 mb-3"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block mb-1"
+                                >
+                                    Rival
+                                </small>
+
+                                {% if enfrentamiento.rival %}
+
+                                    <strong>
+                                        {{ enfrentamiento.rival }}
+                                    </strong>
+
+                                {% else %}
+
+                                    <span class="text-secondary">
+                                        Por definir
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div
+                                class="mb-3"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block mb-1"
+                                >
+                                    Fecha
+                                </small>
+
+                                {% if enfrentamiento.partida.fecha_hora %}
+
+                                    <strong>
+                                        {{ enfrentamiento.partida.fecha_hora|date:"d/m/Y H:i" }}
+                                    </strong>
+
+                                {% else %}
+
+                                    <span class="text-secondary">
+                                        Por definir
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div
+                                class="d-flex
+                                       justify-content-between
+                                       align-items-center
+                                       gap-3"
+                            >
+
+                                <small class="text-secondary">
+                                    Estado:
+                                    {{ enfrentamiento.partida.get_estado_display }}
+                                </small>
+
+                                <a
+                                    class="btn
+                                           btn-sm
+                                           btn-outline-dark"
+                                    href="{% url 'torneos:detalle_torneo' enfrentamiento.torneo.id_torneo_pk %}"
+                                >
+                                    Ver torneo
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div
+                class="alert
+                       alert-secondary mb-0"
+            >
+                No tienes enfrentamientos
+                pendientes actualmente.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

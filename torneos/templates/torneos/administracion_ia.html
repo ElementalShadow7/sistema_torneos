@@ -1,0 +1,1463 @@
+{% extends "torneos/base.html" %}
+
+
+{% block title %}
+    Administración de IA | Sistema de Torneos
+{% endblock %}
+
+
+{% block content %}
+
+<div class="py-3">
+
+    <div
+        class="d-flex
+               flex-column
+               flex-lg-row
+               justify-content-between
+               align-items-lg-center
+               gap-3
+               mb-4"
+    >
+
+        <div>
+
+            <p
+                class="text-uppercase
+                       text-secondary
+                       small
+                       fw-semibold
+                       mb-1"
+            >
+                Administración
+            </p>
+
+            <h1 class="fw-bold mb-2">
+                Inteligencia Artificial
+            </h1>
+
+            <p class="text-secondary mb-0">
+                Consulta el estado de los datos,
+                modelos predictivos y métricas
+                utilizadas por el sistema.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="row g-4">
+
+        <div class="col-lg-6">
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm
+                       h-100"
+            >
+
+                <div class="card-body p-4">
+
+                    <div
+                        class="d-flex
+                               justify-content-between
+                               align-items-start
+                               gap-3
+                               mb-3"
+                    >
+
+                        <div>
+
+                            <p
+                                class="text-secondary
+                                       small
+                                       mb-1"
+                            >
+                                Participación individual
+                            </p>
+
+                            <h2 class="h4 fw-bold mb-0">
+                                Jugadores
+                            </h2>
+
+                        </div>
+
+
+                        {% if modelo_individual %}
+
+                            {% if modelo_individual.es_baseline %}
+
+                                <span class="badge bg-secondary">
+                                    Baseline seleccionado
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-success">
+                                    Modelo ML seleccionado
+                                </span>
+
+                            {% endif %}
+
+                        {% else %}
+
+                            <span class="badge bg-secondary">
+                                Baseline activo
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div class="mb-4">
+
+                        <p class="mb-1">
+                            <strong>
+                                Muestras históricas:
+                            </strong>
+
+                            {{ muestras_individual }}
+                        </p>
+
+                        <p class="text-secondary mb-0">
+                            Mínimo requerido:
+                            {{ minimo_muestras }}
+                        </p>
+
+                    </div>
+
+
+                    {% if modelo_individual %}
+
+                        <div
+                            class="border
+                                rounded
+                                p-3"
+                        >
+
+                            <p
+                                class="text-secondary
+                                    small
+                                    mb-1"
+                            >
+                                Modelo seleccionado
+                            </p>
+
+
+                            <h3
+                                class="h6
+                                    fw-bold
+                                    mb-2"
+                            >
+                                {{ modelo_individual.nombre }}
+                            </h3>
+
+
+                            <p class="small mb-3">
+
+                                <strong>
+                                    Tipo:
+                                </strong>
+
+                                {{ modelo_individual.tipo_modelo }}
+
+                            </p>
+
+
+                            <div class="row g-3">
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        Exactitud
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_individual.exactitud|floatformat:1 }}%
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        F1
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_individual.f1|floatformat:1 }}%
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        Brier Score
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_individual.brier|floatformat:3 }}
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        Log Loss
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_individual.log_loss|floatformat:3 }}
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <p
+                                class="text-secondary
+                                    small
+                                    mt-3
+                                    mb-0"
+                            >
+                                Evaluado con
+                                {{ modelo_individual.muestras_prueba }}
+                                muestras de prueba.
+                            </p>
+
+                        </div>
+
+
+                    {% else %}
+
+                        {% if muestras_individual < minimo_muestras %}
+
+                            <div
+                                class="alert
+                                    alert-warning
+                                    mb-0"
+                            >
+                                Actualmente existen
+                                {{ muestras_individual }}
+                                muestras históricas.
+
+                                Se requieren al menos
+                                {{ minimo_muestras }}
+                                para entrenar modelos
+                                de aprendizaje automático.
+
+                                Mientras tanto se utiliza
+                                el baseline estadístico.
+                            </div>
+
+                        {% else %}
+
+                            <div
+                                class="alert
+                                    alert-info
+                                    mb-0"
+                            >
+                                Actualmente existen
+                                {{ muestras_individual }}
+                                muestras históricas,
+                                suficientes para entrenar
+                                modelos de aprendizaje
+                                automático.
+
+                                Pulsa
+                                <strong>
+                                    Entrenar y comparar modelos
+                                </strong>
+                                para generar y evaluar los modelos.
+
+                                Hasta entonces, el sistema
+                                continuará utilizando el
+                                baseline estadístico.
+                            </div>
+
+                        {% endif %}
+
+                    {% endif %}
+
+                    <form
+                        method="post"
+                        class="mt-4"
+                    >
+
+                        {% csrf_token %}
+
+                        <input
+                            type="hidden"
+                            name="tipo_participacion"
+                            value="individual"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn btn-dark"
+                        >
+                            Entrenar y comparar modelos
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-6">
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm
+                       h-100"
+            >
+
+                <div class="card-body p-4">
+
+                    <div
+                        class="d-flex
+                               justify-content-between
+                               align-items-start
+                               gap-3
+                               mb-3"
+                    >
+
+                        <div>
+
+                            <p
+                                class="text-secondary
+                                       small
+                                       mb-1"
+                            >
+                                Participación por equipos
+                            </p>
+
+                            <h2 class="h4 fw-bold mb-0">
+                                Equipos
+                            </h2>
+
+                        </div>
+
+
+                        {% if modelo_equipos %}
+
+                            {% if modelo_equipos.es_baseline %}
+
+                                <span
+                                    class="badge
+                                        text-bg-secondary"
+                                >
+                                    Baseline seleccionado
+                                </span>
+
+                            {% else %}
+
+                                <span
+                                    class="badge
+                                        text-bg-success"
+                                >
+                                    Modelo ML seleccionado
+                                </span>
+
+                            {% endif %}
+
+                        {% else %}
+
+                            <span
+                                class="badge
+                                    text-bg-warning"
+                            >
+                                Baseline activo
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div class="mb-4">
+
+                        <p class="mb-1">
+                            <strong>
+                                Muestras históricas:
+                            </strong>
+
+                            {{ muestras_equipos }}
+                        </p>
+
+                        <p class="text-secondary mb-0">
+                            Mínimo requerido:
+                            {{ minimo_muestras }}
+                        </p>
+
+                    </div>
+
+
+                    {% if modelo_equipos %}
+
+                        <div
+                            class="border
+                                rounded
+                                p-3"
+                        >
+
+                            <p
+                                class="text-secondary
+                                    small
+                                    mb-1"
+                            >
+                                Modelo seleccionado
+                            </p>
+
+
+                            <h3
+                                class="h6
+                                    fw-bold
+                                    mb-2"
+                            >
+                                {{ modelo_equipos.nombre }}
+                            </h3>
+
+
+                            <p class="small mb-3">
+
+                                <strong>
+                                    Tipo:
+                                </strong>
+
+                                {{ modelo_equipos.tipo_modelo }}
+
+                            </p>
+
+
+                            <div class="row g-3">
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        Exactitud
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_equipos.exactitud|floatformat:1 }}%
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        F1
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_equipos.f1|floatformat:1 }}%
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        Brier Score
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_equipos.brier|floatformat:3 }}
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small
+                                        class="text-secondary"
+                                    >
+                                        Log Loss
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ modelo_equipos.log_loss|floatformat:3 }}
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <p
+                                class="text-secondary
+                                    small
+                                    mt-3
+                                    mb-0"
+                            >
+                                Evaluado con
+                                {{ modelo_equipos.muestras_prueba }}
+                                muestras de prueba.
+                            </p>
+
+                        </div>
+
+
+                    {% else %}
+
+                        {% if muestras_equipos < minimo_muestras %}
+
+                            <div
+                                class="alert
+                                    alert-warning
+                                    mb-0"
+                            >
+                                Actualmente existen
+                                {{ muestras_equipos }}
+                                muestras históricas.
+
+                                Se requieren al menos
+                                {{ minimo_muestras }}
+                                para entrenar modelos
+                                de aprendizaje automático.
+
+                                Mientras tanto se utiliza
+                                el baseline estadístico.
+                            </div>
+
+                        {% else %}
+
+                            <div
+                                class="alert
+                                    alert-info
+                                    mb-0"
+                            >
+                                Actualmente existen
+                                {{ muestras_equipos }}
+                                muestras históricas,
+                                suficientes para entrenar
+                                modelos de aprendizaje
+                                automático.
+
+                                Pulsa
+                                <strong>
+                                    Entrenar y comparar modelos
+                                </strong>
+                                para generar y evaluar los modelos.
+
+                                Hasta entonces, el sistema
+                                continuará utilizando el
+                                baseline estadístico.
+                            </div>
+
+                        {% endif %}
+
+                    {% endif %}
+
+                    <form
+                        method="post"
+                        class="mt-4"
+                    >
+
+                        {% csrf_token %}
+
+                        <input
+                            type="hidden"
+                            name="tipo_participacion"
+                            value="equipos"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn btn-dark"
+                        >
+                            Entrenar y comparar modelos
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% if comparacion %}
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="mb-1">
+                        Comparación de modelos
+                    </h4>
+
+                    <p class="text-muted mb-0">
+                        Los tres métodos fueron evaluados utilizando
+                        el mismo conjunto cronológico de prueba.
+                    </p>
+                </div>
+            </div>
+
+
+            <div class="row g-3 mb-4">
+
+                <!-- BASELINE -->
+                <div class="col-lg-4">
+
+                    <div class="card h-100
+                        {% if comparacion.mejor_modelo.nombre == comparacion.baseline.nombre %}
+                            border-success
+                        {% endif %}
+                    ">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+
+                                <div>
+                                    <h5 class="card-title mb-1">
+                                        Baseline estadístico
+                                    </h5>
+
+                                    <small class="text-muted">
+                                        {{ comparacion.baseline.nombre }}
+                                    </small>
+                                </div>
+
+                                {% if comparacion.mejor_modelo.nombre == comparacion.baseline.nombre %}
+                                    <span class="badge bg-success">
+                                        Seleccionado
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+
+                            <p class="mb-1">
+                                <strong>Exactitud:</strong>
+                                {{ comparacion.baseline.exactitud|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Precisión:</strong>
+                                {{ comparacion.baseline.precision|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Recall:</strong>
+                                {{ comparacion.baseline.recall|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>F1:</strong>
+                                {{ comparacion.baseline.f1|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Brier:</strong>
+                                {{ comparacion.baseline.brier|floatformat:3 }}
+                            </p>
+
+                            <p class="mb-0">
+                                <strong>Log Loss:</strong>
+                                {{ comparacion.baseline.log_loss|floatformat:3 }}
+                            </p>
+
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- REGRESIÓN LOGÍSTICA -->
+                <div class="col-lg-4">
+
+                    <div class="card h-100
+                        {% if comparacion.mejor_modelo.nombre == comparacion.regresion_logistica.nombre %}
+                            border-success
+                        {% endif %}
+                    ">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+
+                                <div>
+                                    <h5 class="card-title mb-1">
+                                        Regresión Logística
+                                    </h5>
+
+                                    <small class="text-muted">
+                                        {{ comparacion.regresion_logistica.nombre }}
+                                    </small>
+                                </div>
+
+                                {% if comparacion.mejor_modelo.nombre == comparacion.regresion_logistica.nombre %}
+                                    <span class="badge bg-success">
+                                        Seleccionado
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+
+                            <p class="mb-1">
+                                <strong>Exactitud:</strong>
+                                {{ comparacion.regresion_logistica.exactitud|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Precisión:</strong>
+                                {{ comparacion.regresion_logistica.precision|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Recall:</strong>
+                                {{ comparacion.regresion_logistica.recall|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>F1:</strong>
+                                {{ comparacion.regresion_logistica.f1|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Brier:</strong>
+                                {{ comparacion.regresion_logistica.brier|floatformat:3 }}
+                            </p>
+
+                            <p class="mb-0">
+                                <strong>Log Loss:</strong>
+                                {{ comparacion.regresion_logistica.log_loss|floatformat:3 }}
+                            </p>
+
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- RANDOM FOREST -->
+                <div class="col-lg-4">
+
+                    <div class="card h-100
+                        {% if comparacion.mejor_modelo.nombre == comparacion.random_forest.nombre %}
+                            border-success
+                        {% endif %}
+                    ">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+
+                                <div>
+                                    <h5 class="card-title mb-1">
+                                        Random Forest
+                                    </h5>
+
+                                    <small class="text-muted">
+                                        {{ comparacion.random_forest.nombre }}
+                                    </small>
+                                </div>
+
+                                {% if comparacion.mejor_modelo.nombre == comparacion.random_forest.nombre %}
+                                    <span class="badge bg-success">
+                                        Seleccionado
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+
+                            <p class="mb-1">
+                                <strong>Exactitud:</strong>
+                                {{ comparacion.random_forest.exactitud|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Precisión:</strong>
+                                {{ comparacion.random_forest.precision|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Recall:</strong>
+                                {{ comparacion.random_forest.recall|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>F1:</strong>
+                                {{ comparacion.random_forest.f1|floatformat:1 }}%
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Brier:</strong>
+                                {{ comparacion.random_forest.brier|floatformat:3 }}
+                            </p>
+
+                            <p class="mb-0">
+                                <strong>Log Loss:</strong>
+                                {{ comparacion.random_forest.log_loss|floatformat:3 }}
+                            </p>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- INFORMACIÓN DEL CONJUNTO DE PRUEBA -->
+            <div class="border rounded p-3 mb-3">
+
+                <h5 class="mb-3">
+                    Evaluación utilizada
+                </h5>
+
+                <div class="row">
+
+                    <div class="col-md-3">
+                        <strong>
+                            Muestras totales
+                        </strong>
+
+                        <div>
+                            {{ comparacion.muestras }}
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <strong>
+                            Entrenamiento
+                        </strong>
+
+                        <div>
+                            {{ comparacion.muestras_entrenamiento }}
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <strong>
+                            Prueba
+                        </strong>
+
+                        <div>
+                            {{ comparacion.muestras_prueba }}
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <strong>
+                            Distribución prueba
+                        </strong>
+
+                        <div>
+                            Clase 0:
+                            {{ comparacion.clase_0_prueba }}
+                            <br>
+
+                            Clase 1:
+                            {{ comparacion.clase_1_prueba }}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- MODELO SELECCIONADO -->
+            {% if comparacion.mejor_modelo %}
+
+                <div class="alert alert-success mb-3">
+
+                    <strong>
+                        Modelo seleccionado:
+                    </strong>
+
+                    {{ comparacion.mejor_modelo.nombre }}
+
+                    <br>
+
+                    <strong>
+                        Tipo:
+                    </strong>
+
+                    {{ comparacion.mejor_modelo.tipo_modelo }}
+
+                    <br>
+
+                    <small>
+                        La selección prioriza menor Brier Score,
+                        luego menor Log Loss y, en caso necesario,
+                        mayor exactitud.
+                    </small>
+
+                </div>
+
+
+                {% if comparacion.mejor_modelo.muestras_prueba < 20 %}
+
+                    <div class="alert alert-warning mb-3">
+
+                        <strong>
+                            Advertencia:
+                        </strong>
+
+                        El conjunto de prueba contiene solamente
+                        {{ comparacion.mejor_modelo.muestras_prueba }}
+                        muestras. Las métricas deben interpretarse
+                        con cautela.
+
+                    </div>
+
+                {% endif %}
+
+
+                {% if comparacion.mejor_modelo.desbalance_clases %}
+
+                    <div class="alert alert-warning mb-3">
+
+                        <strong>
+                            Advertencia:
+                        </strong>
+
+                        El conjunto de prueba presenta un
+                        desbalance importante entre las clases.
+
+                    </div>
+
+                {% endif %}
+
+
+                {% if comparacion.mejor_modelo.f1_cero %}
+
+                    <div class="alert alert-warning mb-0">
+
+                        <strong>
+                            Advertencia:
+                        </strong>
+
+                        El modelo seleccionado obtuvo un F1 de
+                        0 en este conjunto de prueba. Aunque fue
+                        superior según las métricas probabilísticas
+                        utilizadas para la selección, este resultado
+                        debe interpretarse con cautela.
+
+                    </div>
+
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+    </div>
+
+    {% endif %}
+    <div class="mt-5">
+
+        <div class="mb-4">
+
+            <p
+                class="text-uppercase
+                    text-secondary
+                    small
+                    fw-semibold
+                    mb-1"
+            >
+                Predicciones
+            </p>
+
+            <h2 class="h3 fw-bold mb-2">
+                Enfrentamientos pendientes
+            </h2>
+
+            <p class="text-secondary mb-0">
+                Genera predicciones para las próximas
+                partidas de torneos que están en curso.
+            </p>
+
+        </div>
+
+
+        {% if enfrentamientos_pendientes %}
+
+            <div class="row g-4">
+
+                {% for enfrentamiento in enfrentamientos_pendientes %}
+
+                    <div class="col-lg-6">
+
+                        <div
+                            class="card
+                                content-card
+                                shadow-sm
+                                h-100"
+                        >
+
+                            <div class="card-body p-4">
+
+                                <div
+                                    class="d-flex
+                                        justify-content-between
+                                        align-items-start
+                                        gap-3
+                                        mb-3"
+                                >
+
+                                    <div>
+
+                                        <p
+                                            class="text-secondary
+                                                small
+                                                mb-1"
+                                        >
+                                            {{ enfrentamiento.torneo.nombre }}
+                                        </p>
+
+                                        <h3 class="h5 fw-bold mb-0">
+                                            Serie
+                                            {{ enfrentamiento.numero_serie }}
+                                            · Ronda
+                                            {{ enfrentamiento.ronda }}
+                                        </h3>
+
+                                    </div>
+
+
+                                    {% if enfrentamiento.tipo == "individual" %}
+
+                                        <span
+                                            class="badge
+                                                text-bg-primary"
+                                        >
+                                            Individual
+                                        </span>
+
+                                    {% else %}
+
+                                        <span
+                                            class="badge
+                                                text-bg-info"
+                                        >
+                                            Equipos
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+
+                                <div
+                                    class="border
+                                        rounded
+                                        p-3
+                                        mb-4"
+                                >
+
+                                    <div
+                                        class="row
+                                            align-items-center
+                                            text-center
+                                            g-3"
+                                    >
+
+                                        <div class="col">
+
+                                            <div class="fw-bold">
+                                                {{ enfrentamiento.participante1 }}
+                                            </div>
+
+                                        </div>
+
+
+                                        <div class="col-auto">
+
+                                            <span
+                                                class="text-secondary
+                                                    fw-semibold"
+                                            >
+                                                VS
+                                            </span>
+
+                                        </div>
+
+
+                                        <div class="col">
+
+                                            <div class="fw-bold">
+                                                {{ enfrentamiento.participante2 }}
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                {% if enfrentamiento.prediccion %}
+
+                                    <div
+                                        class="alert
+                                            alert-success
+                                            mb-0"
+                                    >
+
+                                        <div
+                                            class="row
+                                                text-center
+                                                g-3"
+                                        >
+
+                                            <div class="col-6">
+
+                                                <small
+                                                    class="text-secondary"
+                                                >
+                                                    {{ enfrentamiento.participante1 }}
+                                                </small>
+
+                                                <div
+                                                    class="h4
+                                                        fw-bold
+                                                        mb-0"
+                                                >
+                                                    {{ enfrentamiento.prediccion.probabilidad_participante1|floatformat:1 }}%
+                                                </div>
+
+                                            </div>
+
+
+                                            <div class="col-6">
+
+                                                <small
+                                                    class="text-secondary"
+                                                >
+                                                    {{ enfrentamiento.participante2 }}
+                                                </small>
+
+                                                <div
+                                                    class="h4
+                                                        fw-bold
+                                                        mb-0"
+                                                >
+                                                    {{ enfrentamiento.prediccion.probabilidad_participante2|floatformat:1 }}%
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+
+                                        <hr>
+
+
+                                        <small>
+                                            <strong>
+                                                Modelo:
+                                            </strong>
+
+                                            {{ enfrentamiento.prediccion.modelo_utilizado }}
+                                        </small>
+
+                                    </div>
+
+                                {% else %}
+
+                                    <form
+                                        method="post"
+                                        action="{% url 'torneos:generar_prediccion_web' enfrentamiento.partida.id_partida_pk %}"
+                                    >
+
+                                        {% csrf_token %}
+
+                                        <button
+                                            type="submit"
+                                            class="btn btn-dark w-100"
+                                        >
+                                            Generar predicción
+                                        </button>
+
+                                    </form>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div
+                class="alert
+                    alert-secondary
+                    mb-0"
+            >
+                No hay enfrentamientos pendientes
+                disponibles para generar predicciones
+                en este momento.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="mb-4">
+
+                <p
+                    class="text-secondary
+                        small
+                        mb-1"
+                >
+                    Evaluación posterior a los resultados
+                </p>
+
+                <h2 class="h4 fw-bold mb-2">
+                    Rendimiento histórico de predicciones
+                </h2>
+
+                <p class="text-secondary mb-0">
+                    Esta sección compara las predicciones
+                    generadas por el sistema con los resultados
+                    reales de partidas ya finalizadas.
+                </p>
+
+            </div>
+
+
+            {% if predicciones_evaluadas %}
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-4">
+
+                        <div
+                            class="border
+                                rounded
+                                p-3
+                                h-100"
+                        >
+
+                            <small class="text-secondary">
+                                Predicciones evaluadas
+                            </small>
+
+                            <div class="fs-3 fw-bold">
+                                {{ predicciones_evaluadas }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <div
+                            class="border
+                                rounded
+                                p-3
+                                h-100"
+                        >
+
+                            <small class="text-secondary">
+                                Aciertos
+                            </small>
+
+                            <div class="fs-3 fw-bold">
+                                {{ aciertos_predicciones }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-md-4">
+
+                        <div
+                            class="border
+                                rounded
+                                p-3
+                                h-100"
+                        >
+
+                            <small class="text-secondary">
+                                Exactitud histórica
+                            </small>
+
+                            <div class="fs-3 fw-bold">
+                                {{ exactitud_historica|floatformat:1 }}%
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {% if rendimiento_modelos %}
+
+                    <h3 class="h5 fw-bold mb-3">
+                        Rendimiento por modelo
+                    </h3>
+
+
+                    <div class="table-responsive">
+
+                        <table
+                            class="table
+                                table-bordered
+                                table-hover
+                                align-middle
+                                mb-0"
+                        >
+
+                            <thead class="table-light">
+
+                                <tr>
+
+                                    <th>
+                                        Modelo
+                                    </th>
+
+                                    <th class="text-center">
+                                        Evaluadas
+                                    </th>
+
+                                    <th class="text-center">
+                                        Aciertos
+                                    </th>
+
+                                    <th class="text-center">
+                                        Exactitud
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+
+                            <tbody>
+
+                                {% for rendimiento in rendimiento_modelos %}
+
+                                    <tr>
+
+                                        <td>
+                                            {{ rendimiento.modelo }}
+                                        </td>
+
+                                        <td class="text-center">
+                                            {{ rendimiento.evaluadas }}
+                                        </td>
+
+                                        <td class="text-center">
+                                            {{ rendimiento.aciertos }}
+                                        </td>
+
+                                        <td class="text-center">
+                                            {{ rendimiento.exactitud|floatformat:1 }}%
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% endif %}
+
+
+                <div
+                    class="alert
+                        alert-light
+                        border
+                        mt-4
+                        mb-0"
+                >
+
+                    <strong>
+                        Nota:
+                    </strong>
+
+                    La exactitud histórica solo incluye
+                    predicciones generadas antes de que
+                    se registrara el resultado de la partida.
+
+                    Las predicciones sin resultado todavía
+                    no se incluyen en esta evaluación.
+
+                </div>
+
+
+            {% else %}
+
+                <div
+                    class="alert
+                        alert-info
+                        mb-0"
+                >
+
+                    Todavía no existen predicciones con
+                    resultados registrados que puedan ser
+                    evaluadas históricamente.
+
+                    Cuando una partida con una predicción
+                    finalice, su resultado se incorporará
+                    automáticamente a esta sección.
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

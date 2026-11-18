@@ -1,0 +1,678 @@
+{% extends "torneos/base.html" %}
+
+
+{% block content %}
+
+<div class="py-3">
+
+    <!-- ENCABEZADO -->
+    <div
+        class="d-flex
+               justify-content-between
+               align-items-start
+               gap-3
+               flex-wrap
+               mb-4"
+    >
+
+        <div>
+
+            <p
+                class="text-uppercase
+                       text-secondary
+                       small
+                       fw-semibold
+                       mb-1"
+            >
+                Administración de torneo
+            </p>
+
+            <h1 class="h2 fw-bold mb-2">
+                {{ torneo.nombre }}
+            </h1>
+
+            <p class="text-secondary mb-0">
+                {{ torneo.videojuego.nombre }}
+            </p>
+
+        </div>
+
+
+        <div
+            class="d-flex
+                   gap-2
+                   flex-wrap"
+        >
+
+            <a
+                href="{% url 'torneos:administracion_torneos' %}"
+                class="btn btn-outline-secondary"
+            >
+                Volver
+            </a>
+
+            <a
+                href="{% url 'torneos:detalle_torneo' torneo.id_torneo_pk %}"
+                class="btn btn-outline-dark"
+            >
+                Ver página pública
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- ESTADO -->
+    <div class="mb-4">
+
+        {% if torneo.estado == "borrador" %}
+
+            <span class="badge text-bg-secondary">
+                Borrador
+            </span>
+
+        {% elif torneo.estado == "inscripciones_abiertas" %}
+
+            <span class="badge text-bg-primary">
+                Inscripciones abiertas
+            </span>
+
+        {% elif torneo.estado == "en_curso" %}
+
+            <span class="badge text-bg-success">
+                En curso
+            </span>
+
+        {% elif torneo.estado == "finalizado" %}
+
+            <span class="badge text-bg-dark">
+                Finalizado
+            </span>
+
+        {% elif torneo.estado == "cancelado" %}
+
+            <span class="badge text-bg-danger">
+                Cancelado
+            </span>
+
+        {% else %}
+
+            <span class="badge text-bg-secondary">
+                {{ torneo.estado }}
+            </span>
+
+        {% endif %}
+
+    </div>
+
+
+    <div class="row g-4">
+
+        <!-- INFORMACIÓN GENERAL -->
+        <div class="col-lg-8">
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm
+                       h-100"
+            >
+
+                <div class="card-body p-4">
+
+                    <div
+                        class="d-flex
+                               justify-content-between
+                               align-items-start
+                               mb-4"
+                    >
+
+                        <div>
+
+                            <p
+                                class="text-secondary
+                                       small
+                                       mb-1"
+                            >
+                                Configuración
+                            </p>
+
+                            <h2 class="h4 fw-bold mb-0">
+                                Información general
+                            </h2>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="row g-4">
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Organizador
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ torneo.organizador.username }}
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Videojuego
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ torneo.videojuego.nombre }}
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Tipo de participación
+                            </small>
+
+                            <div class="fw-semibold">
+
+                                {% if torneo.tipo_participacion == "individual" %}
+                                    Jugadores
+                                {% else %}
+                                    Equipos
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Modalidad
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ torneo.modalidad }}
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Cupo máximo
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ torneo.max_participantes }}
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Premio
+                            </small>
+
+                            <div class="fw-semibold">
+
+                                {% if torneo.premio %}
+                                    {{ torneo.premio }}
+                                {% else %}
+                                    No especificado
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Fecha de inicio
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ torneo.fecha_inicio|date:"d/m/Y H:i" }}
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-md-6">
+
+                            <small class="text-secondary">
+                                Fecha de finalización
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ torneo.fecha_fin|date:"d/m/Y H:i" }}
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-12">
+
+                            <small class="text-secondary">
+                                Descripción
+                            </small>
+
+                            <div class="mt-1">
+
+                                {% if torneo.descripcion %}
+                                    {{ torneo.descripcion }}
+                                {% else %}
+                                    <span class="text-secondary">
+                                        Sin descripción.
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- RESUMEN OPERATIVO -->
+        <div class="col-lg-4">
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm
+                       mb-4"
+            >
+
+                <div class="card-body p-4">
+
+                    <p
+                        class="text-secondary
+                               small
+                               mb-1"
+                    >
+                        Participantes
+                    </p>
+
+                    <h2 class="h5 fw-bold mb-3">
+                        Inscripciones
+                    </h2>
+
+
+                    <div class="mb-3">
+
+                        <small class="text-secondary">
+                            Total registradas
+                        </small>
+
+                        <div class="fs-4 fw-bold">
+                            {{ cantidad_inscripciones }}
+                        </div>
+
+                    </div>
+
+
+                    <div>
+
+                        <small class="text-secondary">
+                            Aprobadas
+                        </small>
+
+                        <div class="fs-4 fw-bold">
+                            {{ cantidad_aprobadas }}
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm"
+            >
+
+                <div class="card-body p-4">
+
+                    <p
+                        class="text-secondary
+                               small
+                               mb-1"
+                    >
+                        Competencia
+                    </p>
+
+                    <h2 class="h5 fw-bold mb-3">
+                        Bracket
+                    </h2>
+
+
+                    {% if bracket %}
+
+                        <div class="mb-3">
+
+                            <span class="badge text-bg-success">
+                                Generado
+                            </span>
+
+                        </div>
+
+                        <p class="mb-1">
+                            <strong>
+                                Tipo:
+                            </strong>
+
+                            {{ bracket.tipo }}
+                        </p>
+
+                        <p class="mb-0">
+                            <strong>
+                                Mejor de:
+                            </strong>
+
+                            {{ bracket.mejor_de }}
+                        </p>
+
+                    {% else %}
+
+                        <span class="badge text-bg-secondary">
+                            No generado
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ACCIONES OPERATIVAS -->
+    <div class="mt-5">
+
+        <div class="mb-3">
+
+            <p
+                class="text-uppercase
+                       text-secondary
+                       small
+                       fw-semibold
+                       mb-1"
+            >
+                Operación
+            </p>
+
+            <h2 class="h3 fw-bold mb-0">
+                Acciones del torneo
+            </h2>
+
+        </div>
+
+
+        <div class="row g-3">
+
+            <div class="col-md-6 col-lg-3">
+
+                {% if torneo.estado == "borrador" or torneo.estado == "inscripciones_abiertas" %}
+
+                    <a
+                        href="{% url 'torneos:editar_torneo_administracion' torneo.id_torneo_pk %}"
+                        class="btn
+                            btn-outline-dark
+                            w-100
+                            h-100"
+                    >
+                        Editar torneo
+                    </a>
+
+                {% else %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-outline-secondary
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Editar torneo
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+
+                {% if torneo.estado == "borrador" %}
+
+                    <form
+                        method="post"
+                        action="{% url 'torneos:abrir_inscripciones_torneo' torneo.id_torneo_pk %}"
+                        class="h-100"
+                    >
+
+                        {% csrf_token %}
+
+                        <button
+                            type="submit"
+                            class="btn
+                                btn-outline-primary
+                                w-100
+                                h-100"
+                        >
+                            Abrir inscripciones
+                        </button>
+
+                    </form>
+
+                {% elif torneo.estado == "inscripciones_abiertas" %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-primary
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Inscripciones abiertas
+                    </button>
+
+                {% else %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-outline-secondary
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Abrir inscripciones
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+
+                <a
+                    href="{% url 'torneos:administrar_inscripciones_torneo' torneo.id_torneo_pk %}"
+                    class="btn
+                        btn-outline-primary
+                        w-100
+                        h-100"
+                >
+                    Gestionar inscripciones
+                </a>
+
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+
+                {% if torneo.estado == "inscripciones_abiertas" %}
+
+                    <form
+                        method="post"
+                        action="{% url 'torneos:iniciar_torneo' torneo.id_torneo_pk %}"
+                        class="h-100"
+                    >
+
+                        {% csrf_token %}
+
+                        <button
+                            type="submit"
+                            class="btn
+                                btn-outline-success
+                                w-100
+                                h-100"
+                            onclick="return confirm(
+                                '¿Deseas cerrar las inscripciones e iniciar este torneo?'
+                            );"
+                        >
+                            Iniciar torneo
+                        </button>
+
+                    </form>
+
+                {% elif torneo.estado == "en_curso" %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-success
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Torneo en curso
+                    </button>
+
+                {% else %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-outline-secondary
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Iniciar torneo
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+
+                {% if torneo.estado == "en_curso" and not bracket %}
+
+                    <a
+                        href="{% url 'torneos:generar_bracket_torneo' torneo.id_torneo_pk %}"
+                        class="btn
+                            btn-outline-success
+                            w-100
+                            h-100"
+                    >
+                        Generar bracket
+                    </a>
+
+                {% elif bracket %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-success
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Bracket generado
+                    </button>
+
+                {% else %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-outline-secondary
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Generar bracket
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="col-md-6 col-lg-3">
+
+                {% if torneo.estado == "en_curso" and bracket %}
+
+                    <a
+                        href="{% url 'torneos:administrar_resultados_torneo' torneo.id_torneo_pk %}"
+                        class="btn
+                            btn-outline-danger
+                            w-100
+                            h-100"
+                    >
+                        Registrar resultados
+                    </a>
+
+                {% else %}
+
+                    <button
+                        type="button"
+                        class="btn
+                            btn-outline-secondary
+                            w-100
+                            h-100"
+                        disabled
+                    >
+                        Registrar resultados
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

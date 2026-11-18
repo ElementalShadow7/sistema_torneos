@@ -1,0 +1,573 @@
+{% extends "torneos/base.html" %}
+
+{% block title %}
+    Mi perfil | Sistema de Torneos
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-header">
+
+    <p
+        class="text-uppercase
+               text-secondary
+               small fw-semibold mb-1"
+    >
+        Jugador
+    </p>
+
+    <div
+        class="d-flex
+            flex-column
+            flex-md-row
+            justify-content-between
+            align-items-md-center
+            gap-3"
+    >
+
+        <div>
+
+            <h1 class="fw-bold mb-2">
+                Mi perfil
+            </h1>
+
+            <p class="text-secondary mb-0">
+                Consulta tu información personal,
+                equipo y estadísticas.
+            </p>
+
+        </div>
+
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a
+                class="btn btn-outline-dark"
+                href="{% url 'torneos:editar_perfil' %}"
+            >
+                Editar perfil
+            </a>
+
+            <a
+                class="btn btn-outline-dark"
+                href="{% url 'torneos:cambiar_password' %}"
+            >
+                Cambiar contraseña
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="row g-4 mb-5">
+
+    <div class="col-lg-4">
+
+        <div class="card content-card shadow-sm h-100">
+
+            <div class="card-body p-4">
+
+                <h2 class="h4 fw-bold mb-4">
+                    Información
+                </h2>
+
+
+                <p class="mb-3">
+
+                    <span
+                        class="text-secondary
+                               d-block small"
+                    >
+                        Nickname
+                    </span>
+
+                    <strong>
+                        {{ jugador.alias }}
+                    </strong>
+
+                </p>
+
+
+                <p class="mb-3">
+
+                    <span
+                        class="text-secondary
+                               d-block small"
+                    >
+                        Usuario
+                    </span>
+
+                    <strong>
+                        {{ jugador.usuario.username }}
+                    </strong>
+
+                </p>
+
+
+                <p class="mb-3">
+
+                    <span
+                        class="text-secondary
+                               d-block small"
+                    >
+                        Correo
+                    </span>
+
+                    <strong>
+                        {{ jugador.usuario.email }}
+                    </strong>
+
+                </p>
+
+
+                <p class="mb-0">
+
+                    <span
+                        class="text-secondary
+                               d-block small"
+                    >
+                        Equipo
+                    </span>
+
+                    {% if jugador.equipo %}
+
+                        <a
+                            class="fw-semibold
+                                   text-decoration-none"
+                            href="{% url 'torneos:estadistica_equipo' jugador.equipo.id_equipo_pk %}"
+                        >
+                            {{ jugador.equipo }}
+                        </a>
+
+                    {% else %}
+
+                        <span class="text-secondary">
+                            Sin equipo
+                        </span>
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-lg-8">
+
+        <div class="card content-card shadow-sm h-100">
+
+            <div class="card-body p-4">
+
+                <div
+                    class="d-flex
+                           justify-content-between
+                           align-items-center
+                           gap-3 mb-4"
+                >
+
+                    <div>
+
+                        <h2 class="h4 fw-bold mb-1">
+                            Estadísticas
+                        </h2>
+
+                        <p class="text-secondary mb-0">
+                            Rendimiento individual acumulado.
+                        </p>
+
+                    </div>
+
+                    <a
+                        class="btn btn-outline-dark"
+                        href="{% url 'torneos:estadistica_jugador' jugador.id_jugador_pk %}"
+                    >
+                        Ver historial
+                    </a>
+
+                </div>
+
+
+                {% if estadistica %}
+
+                    <div class="row g-3">
+
+                        <div class="col-6 col-md-4">
+
+                            <div
+                                class="border
+                                       rounded-3
+                                       p-3 h-100"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block"
+                                >
+                                    Victorias
+                                </small>
+
+                                <span
+                                    class="fs-4 fw-bold"
+                                >
+                                    {{ estadistica.victorias }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-6 col-md-4">
+
+                            <div
+                                class="border
+                                       rounded-3
+                                       p-3 h-100"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block"
+                                >
+                                    Derrotas
+                                </small>
+
+                                <span
+                                    class="fs-4 fw-bold"
+                                >
+                                    {{ estadistica.derrotas }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-6 col-md-4">
+
+                            <div
+                                class="border
+                                       rounded-3
+                                       p-3 h-100"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block"
+                                >
+                                    Partidas
+                                </small>
+
+                                <span
+                                    class="fs-4 fw-bold"
+                                >
+                                    {{ estadistica.partidas_jugadas }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-6 col-md-4">
+
+                            <div
+                                class="border
+                                       rounded-3
+                                       p-3 h-100"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block"
+                                >
+                                    Win rate
+                                </small>
+
+                                <span
+                                    class="fs-4 fw-bold"
+                                >
+                                    {{ estadistica.porcentaje_victorias|floatformat:1 }}%
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-6 col-md-4">
+
+                            <div
+                                class="border
+                                       rounded-3
+                                       p-3 h-100"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block"
+                                >
+                                    Torneos jugados
+                                </small>
+
+                                <span
+                                    class="fs-4 fw-bold"
+                                >
+                                    {{ estadistica.torneos_jugados }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-6 col-md-4">
+
+                            <div
+                                class="border
+                                       rounded-3
+                                       p-3 h-100"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block"
+                                >
+                                    Mejor posición
+                                </small>
+
+                                <span
+                                    class="fs-4 fw-bold"
+                                >
+
+                                    {% if estadistica.mejor_posicion %}
+
+                                        {{ estadistica.mejor_posicion }}
+
+                                    {% else %}
+
+                                        -
+
+                                    {% endif %}
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% else %}
+
+                    <div
+                        class="alert
+                               alert-secondary mb-0"
+                    >
+                        Todavía no existen estadísticas
+                        registradas para este jugador.
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card content-card shadow-sm mb-5">
+
+    <div class="card-body p-4">
+
+        <div class="mb-4">
+
+            <h2 class="h4 fw-bold mb-1">
+                Próximos enfrentamientos
+            </h2>
+
+            <p class="text-secondary mb-0">
+                Partidas pendientes en torneos
+                individuales y por equipos.
+            </p>
+
+        </div>
+
+
+        {% if proximos_enfrentamientos %}
+
+            <div class="row g-3">
+
+                {% for enfrentamiento in proximos_enfrentamientos %}
+
+                    <div class="col-md-6">
+
+                        <div
+                            class="border
+                                   rounded-3
+                                   p-4 h-100"
+                        >
+
+                            <div
+                                class="d-flex
+                                       justify-content-between
+                                       align-items-start
+                                       gap-3 mb-3"
+                            >
+
+                                <div>
+
+                                    <p
+                                        class="text-secondary
+                                               small mb-1"
+                                    >
+                                        {{ enfrentamiento.torneo.nombre }}
+                                    </p>
+
+                                    <h3 class="h5 fw-bold mb-0">
+                                        Partida
+                                        {{ enfrentamiento.partida.numero }}
+                                    </h3>
+
+                                </div>
+
+
+                                {% if enfrentamiento.tipo == "equipo" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-primary"
+                                    >
+                                        Equipo
+                                    </span>
+
+                                {% else %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-dark"
+                                    >
+                                        Individual
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div
+                                class="bg-light
+                                       rounded-3
+                                       p-3 mb-3"
+                            >
+
+                                <small
+                                    class="text-secondary
+                                           d-block mb-1"
+                                >
+                                    Rival
+                                </small>
+
+                                {% if enfrentamiento.rival %}
+
+                                    <strong>
+                                        {{ enfrentamiento.rival }}
+                                    </strong>
+
+                                {% else %}
+
+                                    <span class="text-secondary">
+                                        Por definir
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div
+                                class="d-flex
+                                       justify-content-between
+                                       align-items-center
+                                       gap-3"
+                            >
+
+                                <small class="text-secondary">
+
+                                    {% if enfrentamiento.partida.fecha_hora %}
+
+                                        {{ enfrentamiento.partida.fecha_hora|date:"d/m/Y H:i" }}
+
+                                    {% else %}
+
+                                        Fecha por definir
+
+                                    {% endif %}
+
+                                </small>
+
+
+                                <a
+                                    class="btn
+                                           btn-sm
+                                           btn-outline-dark"
+                                    href="{% url 'torneos:detalle_torneo' enfrentamiento.torneo.id_torneo_pk %}"
+                                >
+                                    Ver torneo
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div
+                class="alert
+                       alert-secondary mb-0"
+            >
+                No tienes enfrentamientos
+                pendientes actualmente.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<div class="d-flex flex-wrap gap-2">
+
+    <a
+        class="btn btn-dark"
+        href="{% url 'torneos:mis_torneos' %}"
+    >
+        Mis torneos
+    </a>
+
+    <a
+        class="btn btn-outline-dark"
+        href="{% url 'torneos:ranking' %}"
+    >
+        Ver ranking
+    </a>
+
+</div>
+
+{% endblock %}

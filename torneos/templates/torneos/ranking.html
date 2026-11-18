@@ -1,0 +1,298 @@
+{% extends "torneos/base.html" %}
+
+{% block title %}
+    Ranking | Sistema de Torneos
+{% endblock %}
+
+
+{% block content %}
+
+    <div class="page-header">
+
+        <h1 class="fw-bold">
+            Ranking general
+        </h1>
+
+        <p class="text-secondary mb-0">
+            Clasificación de jugadores y equipos
+            según su rendimiento histórico.
+        </p>
+
+    </div>
+
+
+    <div class="card content-card shadow-sm mb-5">
+
+        <div class="card-body p-4">
+
+            <div
+                class="d-flex justify-content-between
+                       align-items-center mb-4"
+            >
+                <div>
+                    <h2 class="h4 fw-bold mb-1">
+                        Ranking de jugadores
+                    </h2>
+
+                    <p class="text-secondary mb-0">
+                        Rendimiento en torneos individuales
+                    </p>
+                </div>
+            </div>
+
+
+            {% if ranking_jugadores %}
+
+                <div class="table-responsive">
+
+                    <table
+                        class="table table-hover
+                               align-middle mb-0"
+                    >
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Pos.</th>
+                                <th>Jugador</th>
+                                <th>Equipo</th>
+                                <th>Victorias</th>
+                                <th>Derrotas</th>
+                                <th>Partidas</th>
+                                <th>% Victorias</th>
+                                <th>Torneos ganados</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for estadistica in ranking_jugadores %}
+
+                                <tr>
+
+                                    <td>
+                                        <span
+                                            class="badge text-bg-dark"
+                                        >
+                                            {{ forloop.counter }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+
+                                        <a
+                                            class="fw-semibold
+                                                   text-decoration-none"
+                                            href="{% url 'torneos:estadistica_jugador' estadistica.jugador.id_jugador_pk %}"
+                                        >
+                                            {{ estadistica.jugador }}
+                                        </a>
+
+                                    </td>
+
+                                    <td>
+
+                                        {% if estadistica.jugador.equipo %}
+
+                                            <a
+                                                class="text-decoration-none"
+                                                href="{% url 'torneos:estadistica_equipo' estadistica.jugador.equipo.id_equipo_pk %}"
+                                            >
+                                                {{ estadistica.jugador.equipo }}
+                                            </a>
+
+                                        {% else %}
+
+                                            <span class="text-secondary">
+                                                Sin equipo
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td>
+                                        <span
+                                            class="badge text-bg-success"
+                                        >
+                                            {{ estadistica.victorias }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span
+                                            class="badge text-bg-danger"
+                                        >
+                                            {{ estadistica.derrotas }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {{ estadistica.partidas_jugadas }}
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            {{ estadistica.porcentaje_victorias|floatformat:1 }}%
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        {{ estadistica.torneos_ganados }}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div
+                    class="alert alert-secondary mb-0"
+                    role="alert"
+                >
+                    No existen estadísticas de jugadores.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <div class="card content-card shadow-sm">
+
+        <div class="card-body p-4">
+
+            <div class="mb-4">
+
+                <h2 class="h4 fw-bold mb-1">
+                    Ranking de equipos
+                </h2>
+
+                <p class="text-secondary mb-0">
+                    Rendimiento histórico en torneos
+                    por equipos
+                </p>
+
+            </div>
+
+
+            {% if ranking_equipos %}
+
+                <div class="table-responsive">
+
+                    <table
+                        class="table table-hover
+                               align-middle mb-0"
+                    >
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Pos.</th>
+                                <th>Equipo</th>
+                                <th>Victorias</th>
+                                <th>Derrotas</th>
+                                <th>Partidas</th>
+                                <th>% Victorias</th>
+                                <th>Torneos jugados</th>
+                                <th>Torneos ganados</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for estadistica in ranking_equipos %}
+
+                                <tr>
+
+                                    <td>
+                                        <span
+                                            class="badge text-bg-dark"
+                                        >
+                                            {{ forloop.counter }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+
+                                        <a
+                                            class="fw-semibold
+                                                   text-decoration-none"
+                                            href="{% url 'torneos:estadistica_equipo' estadistica.equipo.id_equipo_pk %}"
+                                        >
+                                            {{ estadistica.equipo }}
+                                        </a>
+
+                                    </td>
+
+                                    <td>
+                                        <span
+                                            class="badge text-bg-success"
+                                        >
+                                            {{ estadistica.victorias }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span
+                                            class="badge text-bg-danger"
+                                        >
+                                            {{ estadistica.derrotas }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {{ estadistica.partidas_jugadas }}
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            {{ estadistica.porcentaje_victorias|floatformat:1 }}%
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        {{ estadistica.torneos_jugados }}
+                                    </td>
+
+                                    <td>
+                                        {{ estadistica.torneos_ganados }}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div
+                    class="alert alert-secondary mb-0"
+                    role="alert"
+                >
+                    No existen estadísticas de equipos.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+{% endblock %}

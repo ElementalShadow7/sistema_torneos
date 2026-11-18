@@ -1,0 +1,263 @@
+{% extends "torneos/base.html" %}
+
+
+{% block content %}
+
+<div class="py-3">
+
+    <div
+        class="d-flex
+               justify-content-between
+               align-items-start
+               gap-3
+               mb-4"
+    >
+
+        <div>
+
+            <p
+                class="text-uppercase
+                       text-secondary
+                       small
+                       fw-semibold
+                       mb-1"
+            >
+                Administración
+            </p>
+
+            <h1 class="h2 fw-bold mb-2">
+                Administración de torneos
+            </h1>
+
+            <p class="text-secondary mb-0">
+                Crea y administra los torneos
+                disponibles en el sistema.
+            </p>
+
+        </div>
+
+
+        <a
+            href="{% url 'torneos:crear_torneo_administracion' %}"
+            class="btn btn-dark"
+        >
+            Crear torneo
+        </a>
+
+    </div>
+
+
+    {% if torneos %}
+
+        <div class="row g-4">
+
+            {% for torneo in torneos %}
+
+                <div class="col-lg-6">
+
+                    <div
+                        class="card
+                               content-card
+                               shadow-sm
+                               h-100"
+                    >
+
+                        <div class="card-body p-4">
+
+                            <div
+                                class="d-flex
+                                       justify-content-between
+                                       align-items-start
+                                       gap-3
+                                       mb-3"
+                            >
+
+                                <div>
+
+                                    <p
+                                        class="text-secondary
+                                               small
+                                               mb-1"
+                                    >
+                                        {{ torneo.videojuego.nombre }}
+                                    </p>
+
+                                    <h2 class="h5 fw-bold mb-0">
+                                        {{ torneo.nombre }}
+                                    </h2>
+
+                                </div>
+
+
+                                {% if torneo.estado == "borrador" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-secondary"
+                                    >
+                                        Borrador
+                                    </span>
+
+                                {% elif torneo.estado == "inscripciones_abiertas" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-primary"
+                                    >
+                                        Inscripciones abiertas
+                                    </span>
+
+                                {% elif torneo.estado == "en_curso" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-success"
+                                    >
+                                        En curso
+                                    </span>
+
+                                {% elif torneo.estado == "finalizado" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-dark"
+                                    >
+                                        Finalizado
+                                    </span>
+
+                                {% elif torneo.estado == "cancelado" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-danger"
+                                    >
+                                        Cancelado
+                                    </span>
+
+                                {% else %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-secondary"
+                                    >
+                                        {{ torneo.estado }}
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div class="row g-3 mb-4">
+
+                                <div class="col-6">
+
+                                    <small class="text-secondary">
+                                        Participación
+                                    </small>
+
+                                    <div class="fw-semibold">
+
+                                        {% if torneo.tipo_participacion == "individual" %}
+                                            Jugadores
+                                        {% else %}
+                                            Equipos
+                                        {% endif %}
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small class="text-secondary">
+                                        Cupo máximo
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ torneo.max_participantes }}
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small class="text-secondary">
+                                        Inicio
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ torneo.fecha_inicio|date:"d/m/Y H:i" }}
+                                    </div>
+
+                                </div>
+
+
+                                <div class="col-6">
+
+                                    <small class="text-secondary">
+                                        Fin
+                                    </small>
+
+                                    <div class="fw-semibold">
+                                        {{ torneo.fecha_fin|date:"d/m/Y H:i" }}
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <div
+                                class="d-flex
+                                       gap-2
+                                       flex-wrap"
+                            >
+
+                                <a
+                                    href="{% url 'torneos:detalle_torneo' torneo.id_torneo_pk %}"
+                                    class="btn
+                                           btn-outline-secondary"
+                                >
+                                    Ver torneo
+                                </a>
+
+                                <a
+                                    href="{% url 'torneos:administrar_torneo' torneo.id_torneo_pk %}"
+                                    class="btn btn-dark"
+                                >
+                                    Administrar
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div
+            class="alert
+                   alert-info"
+        >
+            Todavía no existen torneos registrados.
+
+            Puedes crear el primero utilizando
+            el botón
+            <strong>Crear torneo</strong>.
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

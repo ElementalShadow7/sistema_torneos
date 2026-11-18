@@ -1,0 +1,246 @@
+{% extends "torneos/base.html" %}
+
+
+{% block content %}
+
+<div class="py-3">
+
+    <div class="row justify-content-center">
+
+        <div class="col-lg-8">
+
+            <div class="mb-4">
+
+                <p
+                    class="text-uppercase
+                           text-secondary
+                           small
+                           fw-semibold
+                           mb-1"
+                >
+                    Administración
+                </p>
+
+                <h1 class="h2 fw-bold mb-2">
+                    Crear torneo
+                </h1>
+
+                <p class="text-secondary mb-0">
+                    Registra la información inicial
+                    del nuevo torneo.
+                </p>
+
+            </div>
+
+
+            <div
+                class="card
+                       content-card
+                       shadow-sm"
+            >
+
+                <div class="card-body p-4">
+
+                    <form method="post">
+
+                        {% csrf_token %}
+
+
+                        {% if form.non_field_errors %}
+
+                            <div
+                                class="alert
+                                       alert-danger"
+                            >
+
+                                {% for error in form.non_field_errors %}
+
+                                    <div>
+                                        {{ error }}
+                                    </div>
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% endif %}
+
+
+                        {% for field in form %}
+
+                            <div
+                                class="mb-3"
+                                {% if field.name == "max_jugadores_equipo" %}
+                                    id="campo-max-jugadores-equipo"
+                                {% endif %}
+                            >
+
+                                <label
+                                    for="{{ field.id_for_label }}"
+                                    class="form-label fw-semibold"
+                                >
+                                    {{ field.label }}
+                                </label>
+
+
+                                {{ field }}
+
+
+                                {% if field.help_text %}
+
+                                    <div
+                                        class="form-text"
+                                    >
+                                        {{ field.help_text }}
+                                    </div>
+
+                                {% endif %}
+
+
+                                {% if field.errors %}
+
+                                    {% for error in field.errors %}
+
+                                        <div
+                                            class="text-danger
+                                                   small
+                                                   mt-1"
+                                        >
+                                            {{ error }}
+                                        </div>
+
+                                    {% endfor %}
+
+                                {% endif %}
+
+                            </div>
+
+                        {% endfor %}
+
+
+                        <div
+                            class="alert
+                                   alert-light
+                                   border
+                                   mb-4"
+                        >
+
+                            <strong>
+                                Estado inicial:
+                            </strong>
+
+                            El torneo será creado como
+                            <strong>borrador</strong>.
+
+                            Después podrás abrir las
+                            inscripciones desde su panel
+                            de administración.
+
+                        </div>
+
+
+                        <div
+                            class="d-flex
+                                   justify-content-end
+                                   gap-2"
+                        >
+
+                            <a
+                                href="{% url 'torneos:administracion_torneos' %}"
+                                class="btn
+                                       btn-outline-secondary"
+                            >
+                                Cancelar
+                            </a>
+
+
+                            <button
+                                type="submit"
+                                class="btn btn-dark"
+                            >
+                                Crear torneo
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+document.addEventListener(
+    "DOMContentLoaded",
+    function () {
+
+        const tipoParticipacion =
+            document.getElementById(
+                "id_tipo_participacion"
+            );
+
+        const campoMaxJugadores =
+            document.getElementById(
+                "campo-max-jugadores-equipo"
+            );
+
+        const inputMaxJugadores =
+            document.getElementById(
+                "id_max_jugadores_equipo"
+            );
+
+
+        function actualizarCampoEquipo() {
+
+            if (
+                !tipoParticipacion
+                || !campoMaxJugadores
+            ) {
+                return;
+            }
+
+
+            const esEquipo =
+                tipoParticipacion.value
+                === "equipos";
+
+
+            campoMaxJugadores.style.display =
+                esEquipo
+                ? ""
+                : "none";
+
+
+            if (
+                !esEquipo
+                && inputMaxJugadores
+            ) {
+
+                inputMaxJugadores.value = "";
+
+            }
+
+        }
+
+
+        actualizarCampoEquipo();
+
+
+        tipoParticipacion.addEventListener(
+            "change",
+            actualizarCampoEquipo
+        );
+
+    }
+);
+
+</script>
+
+{% endblock %}

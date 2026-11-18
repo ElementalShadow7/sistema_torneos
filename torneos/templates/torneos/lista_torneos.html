@@ -1,0 +1,161 @@
+{% extends "torneos/base.html" %}
+
+{% block title %}
+    Torneos | Sistema de Torneos
+{% endblock %}
+
+
+{% block content %}
+
+    <div class="page-header">
+
+        <p
+            class="text-uppercase
+                   text-secondary
+                   small fw-semibold mb-1"
+        >
+            Competencias
+        </p>
+
+        <h1 class="fw-bold mb-2">
+            Torneos
+        </h1>
+
+        <p class="text-secondary mb-0">
+            Consulta los torneos registrados,
+            su modalidad y estado actual.
+        </p>
+
+    </div>
+
+
+    {% if torneos %}
+
+        <div class="row g-4">
+
+            {% for torneo in torneos %}
+
+                <div class="col-md-6 col-xl-4">
+
+                    <div
+                        class="card content-card
+                               shadow-sm h-100"
+                    >
+
+                        <div
+                            class="card-body
+                                   p-4
+                                   d-flex
+                                   flex-column"
+                        >
+
+                            <div
+                                class="d-flex
+                                       justify-content-between
+                                       align-items-start
+                                       gap-3 mb-3"
+                            >
+
+                                <h2
+                                    class="h5 fw-bold
+                                           mb-0"
+                                >
+                                    {{ torneo.nombre }}
+                                </h2>
+
+
+                                {% if torneo.estado == "finalizado" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-secondary"
+                                    >
+                                        Finalizado
+                                    </span>
+
+                                {% elif torneo.estado == "en_curso" %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-success"
+                                    >
+                                        En curso
+                                    </span>
+
+                                {% else %}
+
+                                    <span
+                                        class="badge
+                                               text-bg-primary"
+                                    >
+                                        {{ torneo.get_estado_display }}
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <div class="mb-4">
+
+                                <p class="mb-2">
+
+                                    <span class="text-secondary">
+                                        Participación:
+                                    </span>
+
+                                    <strong>
+                                        {{ torneo.get_tipo_participacion_display }}
+                                    </strong>
+
+                                </p>
+
+
+                                <p class="mb-0">
+
+                                    <span class="text-secondary">
+                                        Modalidad:
+                                    </span>
+
+                                    <strong>
+                                        {{ torneo.get_modalidad_display }}
+                                    </strong>
+
+                                </p>
+
+                            </div>
+
+
+                            <div class="mt-auto">
+
+                                <a
+                                    class="btn btn-outline-dark w-100"
+                                    href="{% url 'torneos:detalle_torneo' torneo.id_torneo_pk %}"
+                                >
+                                    Ver torneo
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div
+            class="alert alert-secondary"
+            role="alert"
+        >
+            No hay torneos registrados actualmente.
+        </div>
+
+    {% endif %}
+
+{% endblock %}

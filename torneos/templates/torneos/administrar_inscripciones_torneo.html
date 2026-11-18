@@ -1,0 +1,308 @@
+{% extends "torneos/base.html" %}
+
+
+{% block content %}
+
+<div class="py-3">
+
+    <!-- ENCABEZADO -->
+    <div
+        class="d-flex
+               justify-content-between
+               align-items-start
+               gap-3
+               flex-wrap
+               mb-4"
+    >
+
+        <div>
+
+            <p
+                class="text-uppercase
+                       text-secondary
+                       small
+                       fw-semibold
+                       mb-1"
+            >
+                Administración
+            </p>
+
+            <h1 class="h2 fw-bold mb-2">
+                Gestionar inscripciones
+            </h1>
+
+            <p class="text-secondary mb-0">
+                {{ torneo.nombre }}
+            </p>
+
+        </div>
+
+
+        <a
+            href="{% url 'torneos:administrar_torneo' torneo.id_torneo_pk %}"
+            class="btn btn-outline-secondary"
+        >
+            Volver al torneo
+        </a>
+
+    </div>
+
+
+    <!-- ESTADO DEL TORNEO -->
+    <div class="mb-4">
+
+        {% if torneo.estado == "inscripciones_abiertas" %}
+
+            <div class="alert alert-info mb-0">
+                Las inscripciones están abiertas.
+                Puedes revisar y aprobar las solicitudes pendientes.
+            </div>
+
+        {% else %}
+
+            <div class="alert alert-secondary mb-0">
+                Las inscripciones ya no están abiertas.
+
+                Puedes consultar los registros, pero no aprobar
+                nuevas solicitudes.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    {% if inscripciones %}
+
+        <div
+            class="card
+                   content-card
+                   shadow-sm"
+        >
+
+            <div class="card-body p-0">
+
+                <div class="table-responsive">
+
+                    <table
+                        class="table
+                               table-hover
+                               align-middle
+                               mb-0"
+                    >
+
+                        <thead class="table-light">
+
+                            <tr>
+
+                                <th class="ps-4">
+                                    Participante
+                                </th>
+
+                                <th>
+                                    Tipo
+                                </th>
+
+                                <th>
+                                    Estado
+                                </th>
+
+                                <th class="text-end pe-4">
+                                    Acción
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+                            {% for inscripcion in inscripciones %}
+
+                                <tr>
+
+                                    <!-- PARTICIPANTE -->
+                                    <td class="ps-4">
+
+                                        {% if torneo.tipo_participacion == "individual" %}
+
+                                            {% if inscripcion.jugador %}
+
+                                                <div class="fw-semibold">
+                                                    {{ inscripcion.jugador.alias }}
+                                                </div>
+
+                                                <small class="text-secondary">
+                                                    Jugador
+                                                </small>
+
+                                            {% else %}
+
+                                                <span class="text-secondary">
+                                                    Jugador no disponible
+                                                </span>
+
+                                            {% endif %}
+
+                                        {% else %}
+
+                                            {% if inscripcion.equipo %}
+
+                                                <div class="fw-semibold">
+                                                    {{ inscripcion.equipo.nombre }}
+                                                </div>
+
+                                                <small class="text-secondary">
+                                                    Equipo
+                                                </small>
+
+                                            {% else %}
+
+                                                <span class="text-secondary">
+                                                    Equipo no disponible
+                                                </span>
+
+                                            {% endif %}
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    <!-- TIPO -->
+                                    <td>
+
+                                        {% if torneo.tipo_participacion == "individual" %}
+
+                                            Individual
+
+                                        {% else %}
+
+                                            Equipos
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    <!-- ESTADO -->
+                                    <td>
+
+                                        {% if inscripcion.estado == "pendiente" %}
+
+                                            <span class="badge text-bg-warning">
+                                                Pendiente
+                                            </span>
+
+                                        {% elif inscripcion.estado == "aprobada" %}
+
+                                            <span class="badge text-bg-success">
+                                                Aprobada
+                                            </span>
+
+                                        {% elif inscripcion.estado == "cancelada" %}
+
+                                            <span class="badge text-bg-secondary">
+                                                Cancelada
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge text-bg-secondary">
+                                                {{ inscripcion.estado }}
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+
+                                    <!-- ACCIÓN -->
+                                    <td class="text-end pe-4">
+
+                                        {% if torneo.estado == "inscripciones_abiertas" and inscripcion.estado == "pendiente" %}
+
+                                            <form
+                                                method="post"
+                                                action="{% url 'torneos:aprobar_inscripcion_torneo' torneo.id_torneo_pk inscripcion.id_inscripcion_pk %}"
+                                                class="d-inline"
+                                            >
+
+                                                {% csrf_token %}
+
+                                                <button
+                                                    type="submit"
+                                                    class="btn
+                                                           btn-sm
+                                                           btn-success"
+                                                >
+                                                    Aprobar
+                                                </button>
+
+                                            </form>
+
+                                            <form
+                                                method="post"
+                                                action="{% url 'torneos:rechazar_inscripcion_torneo' torneo.id_torneo_pk inscripcion.id_inscripcion_pk %}"
+                                                class="d-inline"
+                                            >
+
+                                                {% csrf_token %}
+
+                                                <button
+                                                    type="submit"
+                                                    class="btn
+                                                        btn-sm
+                                                        btn-outline-danger"
+                                                >
+                                                    Rechazar
+                                                </button>
+
+                                            </form>
+
+                                        {% elif inscripcion.estado == "aprobada" %}
+
+                                            <span class="text-success small fw-semibold">
+                                                Procesada
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="text-secondary small">
+                                                Sin acciones
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+    {% else %}
+
+        <div class="alert alert-info">
+
+            Todavía no existen inscripciones
+            para este torneo.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

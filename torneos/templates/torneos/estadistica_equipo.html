@@ -1,0 +1,522 @@
+{% extends "torneos/base.html" %}
+
+{% block title %}
+    {{ equipo }} | Estadísticas
+{% endblock %}
+
+
+{% block content %}
+
+    <div
+        class="d-flex flex-column flex-md-row
+               justify-content-between
+               align-items-md-center
+               gap-3 page-header"
+    >
+
+        <div>
+
+            <p
+                class="text-uppercase
+                       text-secondary
+                       small fw-semibold mb-1"
+            >
+                Perfil de equipo
+            </p>
+
+            <h1 class="fw-bold mb-2">
+                {{ equipo }}
+            </h1>
+
+            <p class="text-secondary mb-0">
+                Estadísticas e historial competitivo
+                del equipo.
+            </p>
+
+        </div>
+
+
+        <div>
+
+            <a
+                class="btn btn-outline-dark"
+                href="{% url 'torneos:ranking' %}"
+            >
+                Volver al ranking
+            </a>
+
+        </div>
+
+    </div>
+
+
+    {% if estadistica %}
+
+        <div class="row g-3 mb-5">
+
+            <div class="col-6 col-lg-4 col-xl-2">
+
+                <div class="card stat-card shadow-sm h-100">
+
+                    <div class="card-body">
+
+                        <p class="text-secondary small mb-1">
+                            Victorias
+                        </p>
+
+                        <p
+                            class="display-6 fw-bold
+                                   text-success mb-0"
+                        >
+                            {{ estadistica.victorias }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-6 col-lg-4 col-xl-2">
+
+                <div class="card stat-card shadow-sm h-100">
+
+                    <div class="card-body">
+
+                        <p class="text-secondary small mb-1">
+                            Derrotas
+                        </p>
+
+                        <p
+                            class="display-6 fw-bold
+                                   text-danger mb-0"
+                        >
+                            {{ estadistica.derrotas }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-6 col-lg-4 col-xl-2">
+
+                <div class="card stat-card shadow-sm h-100">
+
+                    <div class="card-body">
+
+                        <p class="text-secondary small mb-1">
+                            Partidas
+                        </p>
+
+                        <p class="display-6 fw-bold mb-0">
+                            {{ estadistica.partidas_jugadas }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-6 col-lg-4 col-xl-2">
+
+                <div class="card stat-card shadow-sm h-100">
+
+                    <div class="card-body">
+
+                        <p class="text-secondary small mb-1">
+                            % Victorias
+                        </p>
+
+                        <p class="display-6 fw-bold mb-0">
+                            {{ estadistica.porcentaje_victorias|floatformat:1 }}%
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-6 col-lg-4 col-xl-2">
+
+                <div class="card stat-card shadow-sm h-100">
+
+                    <div class="card-body">
+
+                        <p class="text-secondary small mb-1">
+                            Torneos
+                        </p>
+
+                        <p class="display-6 fw-bold mb-0">
+                            {{ estadistica.torneos_jugados }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-6 col-lg-4 col-xl-2">
+
+                <div class="card stat-card shadow-sm h-100">
+
+                    <div class="card-body">
+
+                        <p class="text-secondary small mb-1">
+                            Mejor posición
+                        </p>
+
+                        <p class="display-6 fw-bold mb-0">
+
+                            {% if estadistica.mejor_posicion %}
+                                #{{ estadistica.mejor_posicion }}
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="row g-4 mb-5">
+
+            <div class="col-md-6">
+
+                <div
+                    class="card content-card
+                           shadow-sm h-100"
+                >
+
+                    <div class="card-body p-4">
+
+                        <h2 class="h5 fw-bold">
+                            Rendimiento
+                        </h2>
+
+                        <hr>
+
+                        <div
+                            class="d-flex
+                                   justify-content-between
+                                   mb-3"
+                        >
+                            <span class="text-secondary">
+                                Porcentaje de victorias
+                            </span>
+
+                            <strong>
+                                {{ estadistica.porcentaje_victorias|floatformat:1 }}%
+                            </strong>
+                        </div>
+
+                        <div
+                            class="progress"
+                            role="progressbar"
+                            aria-label="Porcentaje de victorias"
+                            aria-valuenow="{{ estadistica.porcentaje_victorias }}"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                        >
+
+                            <div
+                                class="progress-bar"
+                                style="width: {{ estadistica.porcentaje_victorias }}%"
+                            >
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-md-6">
+
+                <div
+                    class="card content-card
+                           shadow-sm h-100"
+                >
+
+                    <div class="card-body p-4">
+
+                        <h2 class="h5 fw-bold">
+                            Participación en torneos
+                        </h2>
+
+                        <hr>
+
+                        <p class="mb-3">
+
+                            <span class="text-secondary">
+                                Torneos jugados:
+                            </span>
+
+                            <strong>
+                                {{ estadistica.torneos_jugados }}
+                            </strong>
+
+                        </p>
+
+                        <p class="mb-0">
+
+                            <span class="text-secondary">
+                                Torneos ganados:
+                            </span>
+
+                            <strong>
+                                {{ estadistica.torneos_ganados }}
+                            </strong>
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div
+            class="alert alert-secondary mb-5"
+            role="alert"
+        >
+            Este equipo todavía no tiene
+            estadísticas registradas.
+        </div>
+
+    {% endif %}
+
+
+    <div class="card content-card shadow-sm mb-5">
+
+        <div class="card-body p-4">
+
+            <div class="mb-4">
+
+                <h2 class="h4 fw-bold mb-1">
+                    Miembros del equipo
+                </h2>
+
+                <p class="text-secondary mb-0">
+                    Jugadores que pertenecen actualmente
+                    a {{ equipo }}.
+                </p>
+
+            </div>
+
+
+            {% if jugadores %}
+
+                <div class="row g-3">
+
+                    {% for jugador in jugadores %}
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <div
+                                class="border rounded-3
+                                       p-3 h-100"
+                            >
+
+                                <p
+                                    class="fw-semibold
+                                           mb-1"
+                                >
+                                    {{ jugador }}
+                                </p>
+
+                                <a
+                                    class="small
+                                           text-decoration-none"
+                                    href="{% url 'torneos:estadistica_jugador' jugador.id_jugador_pk %}"
+                                >
+                                    Ver estadísticas
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div
+                    class="alert alert-secondary mb-0"
+                    role="alert"
+                >
+                    Este equipo no tiene jugadores
+                    asignados actualmente.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+
+    <div class="card content-card shadow-sm">
+
+        <div class="card-body p-4">
+
+            <div class="mb-4">
+
+                <h2 class="h4 fw-bold mb-1">
+                    Historial de partidas
+                </h2>
+
+                <p class="text-secondary mb-0">
+                    Resultados registrados para este equipo.
+                </p>
+
+            </div>
+
+
+            {% if historial %}
+
+                <div class="table-responsive">
+
+                    <table
+                        class="table table-hover
+                               align-middle mb-0"
+                    >
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Torneo</th>
+                                <th>Partida</th>
+                                <th>Ronda</th>
+                                <th>Rival</th>
+                                <th>Marcador</th>
+                                <th>Resultado</th>
+                                <th>Fecha</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in historial %}
+
+                                <tr>
+
+                                    <td>
+                                        {{ item.torneo.nombre }}
+                                    </td>
+
+                                    <td>
+                                        {{ item.partida.numero }}
+                                    </td>
+
+                                    <td>
+                                        {{ item.partida.ronda }}
+                                    </td>
+
+                                    <td>
+
+                                        {% if item.rival %}
+
+                                            <a
+                                                class="text-decoration-none"
+                                                href="{% url 'torneos:estadistica_equipo' item.rival.id_equipo_pk %}"
+                                            >
+                                                {{ item.rival }}
+                                            </a>
+
+                                        {% else %}
+
+                                            <span class="text-secondary">
+                                                Sin rival
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td class="fw-semibold">
+
+                                        {{ item.marcador_equipo }}
+                                        -
+                                        {{ item.marcador_rival }}
+
+                                    </td>
+
+                                    <td>
+
+                                        {% if item.gano %}
+
+                                            <span
+                                                class="badge text-bg-success"
+                                            >
+                                                Victoria
+                                            </span>
+
+                                        {% else %}
+
+                                            <span
+                                                class="badge text-bg-danger"
+                                            >
+                                                Derrota
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td>
+                                        {{ item.fecha|date:"d/m/Y H:i" }}
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div
+                    class="alert alert-secondary mb-0"
+                    role="alert"
+                >
+                    No hay partidas registradas
+                    para este equipo.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+{% endblock %}
