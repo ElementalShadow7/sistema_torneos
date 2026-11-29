@@ -3,11 +3,14 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+# Importa los modelos utilizados por los formularios de jugadores
 from .models import Jugador, Rol, Usuario
 
 
+# Define el formulario utilizado para registrar nuevos jugadores
 class RegistroJugadorForm(forms.ModelForm):
 
+    # Campo para el nombre de usuario
     username = forms.CharField(
         label="Usuario",
         max_length=150,
@@ -20,6 +23,7 @@ class RegistroJugadorForm(forms.ModelForm):
         ),
     )
 
+    # Campo para el correo electrónico del usuario
     email = forms.EmailField(
         label="Correo electrónico",
         widget=forms.EmailInput(
@@ -31,6 +35,7 @@ class RegistroJugadorForm(forms.ModelForm):
         ),
     )
 
+    # Campo para ingresar la contraseña
     password1 = forms.CharField(
         label="Contraseña",
         widget=forms.PasswordInput(
@@ -42,6 +47,7 @@ class RegistroJugadorForm(forms.ModelForm):
         ),
     )
 
+    # Campo para confirmar la contraseña
     password2 = forms.CharField(
         label="Confirmar contraseña",
         widget=forms.PasswordInput(
@@ -53,19 +59,23 @@ class RegistroJugadorForm(forms.ModelForm):
         ),
     )
 
+    # Configura el modelo y los campos propios del jugador
     class Meta:
         model = Jugador
 
+        # Define los campos del perfil que se incluyen en el formulario
         fields = [
             "alias",
             "pais",
         ]
 
+        # Personaliza las etiquetas mostradas al usuario
         labels = {
             "alias": "Alias / nickname",
             "pais": "País",
         }
 
+        # Personaliza los controles HTML de los campos del jugador
         widgets = {
             "alias": forms.TextInput(
                 attrs={
@@ -82,12 +92,15 @@ class RegistroJugadorForm(forms.ModelForm):
         }
 
 
+    # Valida que el nombre de usuario no esté registrado
     def clean_username(self):
 
+        # Elimina espacios adicionales del nombre de usuario
         username = self.cleaned_data[
             "username"
         ].strip()
 
+        # Verifica duplicados sin distinguir mayúsculas y minúsculas
         if Usuario.objects.filter(
             username__iexact=username
         ).exists():
@@ -99,12 +112,15 @@ class RegistroJugadorForm(forms.ModelForm):
         return username
 
 
+    # Valida que el correo electrónico no esté registrado
     def clean_email(self):
 
+        # Normaliza el correo antes de validarlo
         email = self.cleaned_data[
             "email"
         ].strip().lower()
 
+        # Verifica duplicados sin distinguir mayúsculas y minúsculas
         if Usuario.objects.filter(
             email__iexact=email
         ).exists():
@@ -116,10 +132,13 @@ class RegistroJugadorForm(forms.ModelForm):
         return email
 
 
+    # Realiza las validaciones generales del formulario
     def clean(self):
 
+        # Obtiene los datos validados previamente por Django
         cleaned_data = super().clean()
 
+        # Obtiene ambas contraseñas ingresadas
         password1 = cleaned_data.get(
             "password1"
         )
@@ -128,6 +147,7 @@ class RegistroJugadorForm(forms.ModelForm):
             "password2"
         )
 
+        # Verifica que ambas contraseñas coincidan
         if (
             password1
             and password2
@@ -141,8 +161,10 @@ class RegistroJugadorForm(forms.ModelForm):
 
             return cleaned_data
 
+        # Aplica las reglas de seguridad de contraseñas configuradas en Django
         if password1:
 
+            # Crea un usuario temporal para validar la contraseña
             usuario_temporal = Usuario(
                 username=cleaned_data.get(
                     "username",
@@ -161,6 +183,7 @@ class RegistroJugadorForm(forms.ModelForm):
                     user=usuario_temporal,
                 )
 
+            # Añade al formulario cualquier error de validación detectado
             except ValidationError as error:
 
                 self.add_error(
@@ -171,13 +194,16 @@ class RegistroJugadorForm(forms.ModelForm):
         return cleaned_data
 
 
+    # Guarda de forma atómica el usuario y su perfil de jugador
     @transaction.atomic
     def save(self, commit=True):
 
+        # Prepara el jugador sin guardarlo todavía
         jugador = super().save(
             commit=False
         )
 
+        # Busca el rol de jugador existente
         rol_jugador = (
             Rol.objects
             .filter(
@@ -186,6 +212,7 @@ class RegistroJugadorForm(forms.ModelForm):
             .first()
         )
 
+        # Crea el rol de jugador si todavía no existe
         if rol_jugador is None:
 
             rol_jugador = Rol.objects.create(
@@ -195,6 +222,7 @@ class RegistroJugadorForm(forms.ModelForm):
                 ),
             )
 
+        # Crea la cuenta de usuario asociada al jugador
         usuario = Usuario.objects.create_user(
             username=self.cleaned_data[
                 "username"
@@ -211,16 +239,23 @@ class RegistroJugadorForm(forms.ModelForm):
             is_superuser=False,
         )
 
+        # Relaciona el perfil con el usuario recién creado
         jugador.usuario = usuario
+
+        # Inicialmente el jugador no pertenece a ningún equipo
         jugador.equipo = None
 
+        # Guarda el perfil cuando el formulario permite confirmar los cambios
         if commit:
             jugador.save()
 
         return jugador
 
+
+# Define el formulario utilizado para editar el perfil del jugador
 class EditarPerfilJugadorForm(forms.ModelForm):
 
+    # Campo adicional para modificar el correo del usuario relacionado
     email = forms.EmailField(
         label="Correo electrónico",
         widget=forms.EmailInput(
@@ -231,6 +266,7 @@ class EditarPerfilJugadorForm(forms.ModelForm):
         ),
     )
 
+    # Configura los campos propios del perfil del jugador
     class Meta:
         model = Jugador
 
@@ -239,11 +275,13 @@ class EditarPerfilJugadorForm(forms.ModelForm):
             "pais",
         ]
 
+        # Personaliza las etiquetas mostradas al usuario
         labels = {
             "alias": "Alias / nickname",
             "pais": "País",
         }
 
+        # Personaliza los controles HTML del formulario
         widgets = {
             "alias": forms.TextInput(
                 attrs={
@@ -258,6 +296,7 @@ class EditarPerfilJugadorForm(forms.ModelForm):
         }
 
 
+    # Inicializa el formulario con el usuario asociado al jugador
     def __init__(
         self,
         *args,
@@ -265,13 +304,16 @@ class EditarPerfilJugadorForm(forms.ModelForm):
         **kwargs,
     ):
 
+        # Inicializa el formulario base
         super().__init__(
             *args,
             **kwargs,
         )
 
+        # Guarda la referencia al usuario relacionado
         self.usuario = usuario
 
+        # Muestra el correo actual como valor inicial
         if usuario:
 
             self.fields[
@@ -279,22 +321,27 @@ class EditarPerfilJugadorForm(forms.ModelForm):
             ].initial = usuario.email
 
 
+    # Valida que el nuevo correo no pertenezca a otro usuario
     def clean_email(self):
 
+        # Normaliza el correo electrónico
         email = self.cleaned_data[
             "email"
         ].strip().lower()
 
+        # Busca usuarios que ya utilicen el mismo correo
         usuarios = Usuario.objects.filter(
             email__iexact=email
         )
 
+        # Excluye al usuario actual de la búsqueda de duplicados
         if self.usuario:
 
             usuarios = usuarios.exclude(
                 pk=self.usuario.pk
             )
 
+        # Rechaza el correo si pertenece a otra cuenta
         if usuarios.exists():
 
             raise forms.ValidationError(
@@ -304,13 +351,16 @@ class EditarPerfilJugadorForm(forms.ModelForm):
         return email
 
 
+    # Guarda de forma atómica los cambios del usuario y del jugador
     @transaction.atomic
     def save(self, commit=True):
 
+        # Prepara los cambios del perfil sin guardarlos todavía
         jugador = super().save(
             commit=False
         )
 
+        # Actualiza el correo de la cuenta asociada
         if self.usuario:
 
             self.usuario.email = (
@@ -319,12 +369,14 @@ class EditarPerfilJugadorForm(forms.ModelForm):
                 ]
             )
 
+            # Guarda el correo cuando se confirma la operación
             if commit:
 
                 self.usuario.save(
                     update_fields=["email"]
                 )
 
+        # Guarda los cambios del perfil del jugador
         if commit:
 
             jugador.save()
