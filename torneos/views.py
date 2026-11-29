@@ -7,16 +7,21 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count
 
+# Importa formularios relacionados con jugadores
 from usuarios.forms import (
     EditarPerfilJugadorForm,
     RegistroJugadorForm,
 )
+
+# Importa modelos relacionados con jugadores, equipos y estadísticas
 from usuarios.models import Equipo, Estadistica, Jugador
 
+# Importa formularios utilizados para administrar torneos
 from .forms import (
     TorneoAdministracionForm,
 )
 
+# Importa los modelos principales del módulo de torneos
 from .models import (
     Bracket,
     Inscripcion,
@@ -28,6 +33,7 @@ from .models import (
     Torneo,
 )
 
+# Importa funciones utilizadas por el módulo de inteligencia artificial
 from .ml import (
     MINIMO_MUESTRAS,
     construir_dataset_historico,
@@ -36,14 +42,18 @@ from .ml import (
     seleccionar_mejor_modelo_guardado,
 )
 
+# Importa servicios para brackets y predicciones
 from .services import (
     generar_bracket_eliminacion_doble,
     generar_bracket_eliminacion_simple,
     generar_prediccion,
 )
 
+
+# Consulta las estadísticas y el historial de un jugador
 def estadistica_jugador(request, jugador_id):
 
+    # Obtiene el jugador solicitado
     jugador = get_object_or_404(
         Jugador.objects.select_related(
             "usuario",
@@ -52,12 +62,14 @@ def estadistica_jugador(request, jugador_id):
         id_jugador_pk=jugador_id,
     )
 
+    # Obtiene las estadísticas acumuladas del jugador
     estadistica = (
         Estadistica.objects
         .filter(jugador=jugador)
         .first()
     )
 
+    # Obtiene las partidas completadas del jugador
     participaciones = (
         ParticipacionPartida.objects
         .filter(
@@ -73,6 +85,7 @@ def estadistica_jugador(request, jugador_id):
         )
     )
 
+    # Almacena el historial de partidas del jugador
     historial = []
 
     for participacion in participaciones:
@@ -80,6 +93,7 @@ def estadistica_jugador(request, jugador_id):
         partida = participacion.partida
         resultado = partida.resultado
 
+        # Busca al jugador rival de la partida
         rival_participacion = (
             ParticipacionPartida.objects
             .filter(partida=partida)
@@ -88,12 +102,14 @@ def estadistica_jugador(request, jugador_id):
             .first()
         )
 
+        # Obtiene el rival si existe
         rival = (
             rival_participacion.jugador
             if rival_participacion
             else None
         )
 
+        # Obtiene los marcadores según la posición del jugador
         if participacion.posicion == 1:
 
             marcador_jugador = (
@@ -114,10 +130,12 @@ def estadistica_jugador(request, jugador_id):
                 resultado.marcador_participante1
             )
 
+        # Determina si el jugador ganó la partida
         gano = (
             marcador_jugador > marcador_rival
         )
 
+        # Añade la información de la partida al historial
         historial.append(
             {
                 "torneo": (
@@ -139,31 +157,38 @@ def estadistica_jugador(request, jugador_id):
             }
         )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "jugador": jugador,
         "estadistica": estadistica,
         "historial": historial,
     }
 
+    # Muestra la página de estadísticas del jugador
     return render(
         request,
         "torneos/estadistica_jugador.html",
         contexto,
     )
 
+
+# Consulta las estadísticas y el historial de un equipo
 def estadistica_equipo(request, equipo_id):
 
+    # Obtiene el equipo solicitado
     equipo = get_object_or_404(
         Equipo,
         id_equipo_pk=equipo_id,
     )
 
+    # Obtiene las estadísticas acumuladas del equipo
     estadistica = (
         Estadistica.objects
         .filter(equipo=equipo)
         .first()
     )
 
+    # Obtiene las partidas completadas del equipo
     participaciones = (
         ParticipacionEquipoPartida.objects
         .filter(
@@ -179,6 +204,7 @@ def estadistica_equipo(request, equipo_id):
         )
     )
 
+    # Almacena el historial de partidas del equipo
     historial = []
 
     for participacion in participaciones:
@@ -186,6 +212,7 @@ def estadistica_equipo(request, equipo_id):
         partida = participacion.partida
         resultado = partida.resultado
 
+        # Busca al equipo rival de la partida
         rival_participacion = (
             ParticipacionEquipoPartida.objects
             .filter(partida=partida)
@@ -194,12 +221,14 @@ def estadistica_equipo(request, equipo_id):
             .first()
         )
 
+        # Obtiene el equipo rival si existe
         rival = (
             rival_participacion.equipo
             if rival_participacion
             else None
         )
 
+        # Obtiene los marcadores según la posición del equipo
         if participacion.posicion == 1:
 
             marcador_equipo = (
@@ -220,10 +249,12 @@ def estadistica_equipo(request, equipo_id):
                 resultado.marcador_participante1
             )
 
+        # Determina si el equipo ganó la partida
         gano = (
             marcador_equipo > marcador_rival
         )
 
+        # Añade la información de la partida al historial
         historial.append(
             {
                 "torneo": (
@@ -245,12 +276,14 @@ def estadistica_equipo(request, equipo_id):
             }
         )
 
+    # Obtiene los jugadores que pertenecen al equipo
     jugadores = (
         equipo.jugadores
         .select_related("usuario")
         .all()
     )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "equipo": equipo,
         "estadistica": estadistica,
@@ -258,14 +291,17 @@ def estadistica_equipo(request, equipo_id):
         "jugadores": jugadores,
     }
 
+    # Muestra la página de estadísticas del equipo
     return render(
         request,
         "torneos/estadistica_equipo.html",
         contexto,
     )
 
+# Consulta el ranking general de jugadores y equipos
 def ranking(request):
 
+    # Obtiene el ranking de jugadores
     ranking_jugadores = (
         Estadistica.objects
         .filter(
@@ -284,6 +320,7 @@ def ranking(request):
         )
     )
 
+    # Obtiene el ranking de equipos
     ranking_equipos = (
         Estadistica.objects
         .filter(
@@ -300,37 +337,45 @@ def ranking(request):
         )
     )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "ranking_jugadores": ranking_jugadores,
         "ranking_equipos": ranking_equipos,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/ranking.html",
         contexto,
     )
 
+# Muestra la lista de torneos registrados
 def lista_torneos(request):
 
+    # Obtiene los torneos correspondientes
     torneos = (
         Torneo.objects
         .all()
         .order_by("-id_torneo_pk")
     )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "torneos": torneos,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/lista_torneos.html",
         contexto,
     )
 
+# Muestra el detalle público de un torneo
 def detalle_torneo(request, torneo_id):
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
@@ -375,6 +420,7 @@ def detalle_torneo(request, torneo_id):
                     .first()
                 )
 
+    # Obtiene las inscripciones correspondientes
     inscripciones = (
         Inscripcion.objects
         .filter(
@@ -388,6 +434,7 @@ def detalle_torneo(request, torneo_id):
         .order_by("id_inscripcion_pk")
     )
 
+    # Obtiene el bracket relacionado con el torneo
     bracket = (
         Bracket.objects
         .filter(torneo=torneo)
@@ -398,6 +445,7 @@ def detalle_torneo(request, torneo_id):
 
     if bracket:
 
+        # Obtiene las partidas correspondientes
         partidas = (
             Partida.objects
             .filter(bracket=bracket)
@@ -709,6 +757,7 @@ def detalle_torneo(request, torneo_id):
                     participacion_campeon.equipo
                 )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "torneo": torneo,
         "campeon": campeon,
@@ -723,12 +772,14 @@ def detalle_torneo(request, torneo_id):
         "inscripcion_usuario": inscripcion_usuario,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/detalle_torneo.html",
         contexto,
     )
 
+# Prepara la información general del dashboard
 def dashboard(request):
 
     total_torneos = Torneo.objects.count()
@@ -831,6 +882,7 @@ def dashboard(request):
         for item in estados
     ]
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "total_torneos": total_torneos,
         "torneos_finalizados": (
@@ -856,15 +908,18 @@ def dashboard(request):
         "resumen_estados": resumen_estados,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/dashboard.html",
         contexto,
     )
 
+# Gestiona la inscripción de un jugador o equipo en un torneo
 @login_required
 def inscribirse_torneo(request, torneo_id):
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
@@ -872,6 +927,7 @@ def inscribirse_torneo(request, torneo_id):
 
     if torneo.estado != "inscripciones_abiertas":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -885,6 +941,7 @@ def inscribirse_torneo(request, torneo_id):
             torneo_id=torneo.id_torneo_pk,
         )
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -892,6 +949,7 @@ def inscribirse_torneo(request, torneo_id):
             torneo_id=torneo.id_torneo_pk,
         )
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -901,6 +959,7 @@ def inscribirse_torneo(request, torneo_id):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -968,6 +1027,7 @@ def inscribirse_torneo(request, torneo_id):
 
         if jugador.equipo is None:
 
+            # Informa al usuario sobre el error encontrado
             messages.error(
                 request,
                 (
@@ -1052,6 +1112,7 @@ def inscribirse_torneo(request, torneo_id):
                 error.messages
             )
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             " ".join(mensajes_error),
@@ -1062,6 +1123,7 @@ def inscribirse_torneo(request, torneo_id):
             torneo_id=torneo.id_torneo_pk,
         )
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -1075,9 +1137,11 @@ def inscribirse_torneo(request, torneo_id):
         torneo_id=torneo.id_torneo_pk,
     )
 
+# Muestra los torneos relacionados con el jugador autenticado
 @login_required
 def mis_torneos(request):
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1087,6 +1151,7 @@ def mis_torneos(request):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1121,6 +1186,7 @@ def mis_torneos(request):
             )
         )
 
+        # Obtiene las inscripciones correspondientes
         inscripciones = (
             inscripciones_jugador
             | inscripciones_equipo
@@ -1128,29 +1194,35 @@ def mis_torneos(request):
 
     else:
 
+        # Obtiene las inscripciones correspondientes
         inscripciones = (
             inscripciones_jugador
         )
 
+    # Obtiene las inscripciones correspondientes
     inscripciones = (
         inscripciones
         .order_by("-id_inscripcion_pk")
     )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "jugador": jugador,
         "inscripciones": inscripciones,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/mis_torneos.html",
         contexto,
     )
 
+# Muestra el perfil y las estadísticas del jugador autenticado
 @login_required
 def mi_perfil(request):
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1163,6 +1235,7 @@ def mi_perfil(request):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1301,6 +1374,7 @@ def mi_perfil(request):
                 clave_serie
             )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "jugador": jugador,
         "estadistica": estadistica,
@@ -1309,15 +1383,18 @@ def mi_perfil(request):
         ),
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/mi_perfil.html",
         contexto,
     )
 
+# Muestra los enfrentamientos relacionados con el jugador
 @login_required
 def mis_enfrentamientos(request):
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1330,6 +1407,7 @@ def mis_enfrentamientos(request):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1469,20 +1547,24 @@ def mis_enfrentamientos(request):
             )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "jugador": jugador,
         "enfrentamientos": enfrentamientos,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/mis_enfrentamientos.html",
         contexto,
     )
 
+# Muestra la información del equipo del jugador
 @login_required
 def mi_equipo(request):
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1495,6 +1577,7 @@ def mi_equipo(request):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1527,6 +1610,7 @@ def mi_equipo(request):
             .first()
         )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "jugador": jugador,
         "equipo": equipo,
@@ -1534,15 +1618,18 @@ def mi_equipo(request):
         "estadistica_equipo": estadistica_equipo,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/mi_equipo.html",
         contexto,
     )
 
+# Permite que un jugador cree un equipo
 @login_required
 def crear_equipo(request):
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1552,6 +1639,7 @@ def crear_equipo(request):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1575,6 +1663,7 @@ def crear_equipo(request):
             "torneos:mi_equipo"
         )
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -1588,6 +1677,7 @@ def crear_equipo(request):
 
     if not nombre:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             "Debes indicar un nombre para el equipo.",
@@ -1601,6 +1691,7 @@ def crear_equipo(request):
         nombre__iexact=nombre
     ).exists():
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1641,6 +1732,7 @@ def crear_equipo(request):
                 error.messages
             )
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             " ".join(mensajes_error),
@@ -1656,6 +1748,7 @@ def crear_equipo(request):
         update_fields=["equipo"]
     )
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -1668,9 +1761,11 @@ def crear_equipo(request):
         "torneos:mi_equipo"
     )
 
+# Permite que un jugador abandone su equipo
 @login_required
 def salir_equipo(request):
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1680,6 +1775,7 @@ def salir_equipo(request):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1703,6 +1799,7 @@ def salir_equipo(request):
             "torneos:mi_equipo"
         )
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -1729,6 +1826,7 @@ def salir_equipo(request):
 
     if inscripcion_activa:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1749,6 +1847,7 @@ def salir_equipo(request):
         update_fields=["equipo"]
     )
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -1761,6 +1860,7 @@ def salir_equipo(request):
         "torneos:mi_equipo"
     )
 
+# Gestiona el registro de una nueva cuenta de jugador
 def registro_jugador(request):
 
     if request.user.is_authenticated:
@@ -1769,8 +1869,10 @@ def registro_jugador(request):
             "torneos:dashboard"
         )
 
+    # Procesa la información enviada por el formulario
     if request.method == "POST":
 
+        # Prepara el formulario de registro del jugador
         form = RegistroJugadorForm(
             request.POST
         )
@@ -1779,6 +1881,7 @@ def registro_jugador(request):
 
             form.save()
 
+            # Informa al usuario que la operación se completó correctamente
             messages.success(
                 request,
                 (
@@ -1794,21 +1897,26 @@ def registro_jugador(request):
 
     else:
 
+        # Prepara el formulario de registro del jugador
         form = RegistroJugadorForm()
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "form": form,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/registro.html",
         contexto,
     )
 
+# Permite modificar la información del perfil del jugador
 @login_required
 def editar_perfil(request):
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1818,6 +1926,7 @@ def editar_perfil(request):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1830,8 +1939,10 @@ def editar_perfil(request):
             "torneos:dashboard"
         )
 
+    # Procesa la información enviada por el formulario
     if request.method == "POST":
 
+        # Prepara el formulario para editar el perfil
         form = EditarPerfilJugadorForm(
             request.POST,
             instance=jugador,
@@ -1842,6 +1953,7 @@ def editar_perfil(request):
 
             form.save()
 
+            # Informa al usuario que la operación se completó correctamente
             messages.success(
                 request,
                 (
@@ -1856,30 +1968,36 @@ def editar_perfil(request):
 
     else:
 
+        # Prepara el formulario para editar el perfil
         form = EditarPerfilJugadorForm(
             instance=jugador,
             usuario=request.user,
         )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "form": form,
         "jugador": jugador,
     }
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/editar_perfil.html",
         contexto,
     )
 
+# Gestiona la cancelación de una inscripción
 @login_required
 def cancelar_inscripcion(request, torneo_id):
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -1889,6 +2007,7 @@ def cancelar_inscripcion(request, torneo_id):
 
     if torneo.estado != "inscripciones_abiertas":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1903,6 +2022,7 @@ def cancelar_inscripcion(request, torneo_id):
             torneo_id=torneo.id_torneo_pk,
         )
 
+    # Obtiene el jugador relacionado con la operación
     jugador = (
         Jugador.objects
         .filter(usuario=request.user)
@@ -1912,6 +2032,7 @@ def cancelar_inscripcion(request, torneo_id):
 
     if jugador is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -1970,6 +2091,7 @@ def cancelar_inscripcion(request, torneo_id):
 
     inscripcion.delete()
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -1983,13 +2105,16 @@ def cancelar_inscripcion(request, torneo_id):
         torneo_id=torneo.id_torneo_pk,
     )
 
+# Muestra el panel administrativo de torneos
 @login_required
 def administracion_torneos(
     request
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2003,6 +2128,7 @@ def administracion_torneos(
         )
 
 
+    # Obtiene los torneos correspondientes
     torneos = (
         Torneo.objects
         .select_related(
@@ -2015,11 +2141,13 @@ def administracion_torneos(
     )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "torneos": torneos,
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -2029,13 +2157,16 @@ def administracion_torneos(
         context,
     )
 
+# Permite al administrador crear un torneo
 @login_required
 def crear_torneo_administracion(
     request
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2049,6 +2180,7 @@ def crear_torneo_administracion(
         )
 
 
+    # Procesa la información enviada por el formulario
     if request.method == "POST":
 
         form = (
@@ -2075,6 +2207,7 @@ def crear_torneo_administracion(
             torneo.save()
 
 
+            # Informa al usuario que la operación se completó correctamente
             messages.success(
                 request,
                 (
@@ -2097,11 +2230,13 @@ def crear_torneo_administracion(
         )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "form": form,
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -2111,14 +2246,17 @@ def crear_torneo_administracion(
         context,
     )
 
+# Permite al administrador editar un torneo
 @login_required
 def editar_torneo_administracion(
     request,
     torneo_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2132,6 +2270,7 @@ def editar_torneo_administracion(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
@@ -2143,6 +2282,7 @@ def editar_torneo_administracion(
         "inscripciones_abiertas",
     ]:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2158,8 +2298,10 @@ def editar_torneo_administracion(
         )
 
 
+    # Procesa la información enviada por el formulario
     if request.method == "POST":
 
+        # Prepara el formulario utilizado para administrar el torneo
         form = TorneoAdministracionForm(
             request.POST,
             instance=torneo,
@@ -2171,6 +2313,7 @@ def editar_torneo_administracion(
             form.save()
 
 
+            # Informa al usuario que la operación se completó correctamente
             messages.success(
                 request,
                 (
@@ -2188,17 +2331,20 @@ def editar_torneo_administracion(
 
     else:
 
+        # Prepara el formulario utilizado para administrar el torneo
         form = TorneoAdministracionForm(
             instance=torneo
         )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "form": form,
         "torneo": torneo,
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -2208,14 +2354,17 @@ def editar_torneo_administracion(
         context,
     )
 
+# Abre el periodo de inscripciones de un torneo
 @login_required
 def abrir_inscripciones_torneo(
     request,
     torneo_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2229,12 +2378,14 @@ def abrir_inscripciones_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -2245,6 +2396,7 @@ def abrir_inscripciones_torneo(
 
     if torneo.estado != "borrador":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2271,6 +2423,7 @@ def abrir_inscripciones_torneo(
     )
 
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -2285,14 +2438,17 @@ def abrir_inscripciones_torneo(
         torneo_id=torneo.id_torneo_pk,
     )
 
+# Valida e inicia un torneo
 @login_required
 def iniciar_torneo(
     request,
     torneo_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2306,12 +2462,14 @@ def iniciar_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -2325,6 +2483,7 @@ def iniciar_torneo(
         != "inscripciones_abiertas"
     ):
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2352,6 +2511,7 @@ def iniciar_torneo(
 
     if inscripciones_pendientes > 0:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2379,6 +2539,7 @@ def iniciar_torneo(
 
     if participantes_aprobados < 4:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2403,6 +2564,7 @@ def iniciar_torneo(
     )
 
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -2418,14 +2580,17 @@ def iniciar_torneo(
         torneo_id=torneo.id_torneo_pk,
     )
 
+# Muestra las inscripciones de un torneo para su administración
 @login_required
 def administrar_inscripciones_torneo(
     request,
     torneo_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2439,12 +2604,14 @@ def administrar_inscripciones_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
 
+    # Obtiene las inscripciones correspondientes
     inscripciones = (
         Inscripcion.objects
         .filter(
@@ -2460,12 +2627,14 @@ def administrar_inscripciones_torneo(
     )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "torneo": torneo,
         "inscripciones": inscripciones,
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -2475,6 +2644,7 @@ def administrar_inscripciones_torneo(
         context,
     )
 
+# Aprueba una solicitud de inscripción
 @login_required
 def aprobar_inscripcion_torneo(
     request,
@@ -2482,8 +2652,10 @@ def aprobar_inscripcion_torneo(
     inscripcion_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2497,12 +2669,14 @@ def aprobar_inscripcion_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
 
+    # Obtiene la inscripción solicitada
     inscripcion = get_object_or_404(
         Inscripcion,
         id_inscripcion_pk=inscripcion_id,
@@ -2510,6 +2684,7 @@ def aprobar_inscripcion_torneo(
     )
 
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -2524,6 +2699,7 @@ def aprobar_inscripcion_torneo(
         != "inscripciones_abiertas"
     ):
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2542,6 +2718,7 @@ def aprobar_inscripcion_torneo(
 
     if inscripcion.estado != "pendiente":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2572,6 +2749,7 @@ def aprobar_inscripcion_torneo(
         >= torneo.max_participantes
     ):
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2597,6 +2775,7 @@ def aprobar_inscripcion_torneo(
     )
 
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -2612,6 +2791,7 @@ def aprobar_inscripcion_torneo(
         torneo_id=torneo.id_torneo_pk,
     )
 
+# Rechaza una solicitud de inscripción
 @login_required
 def rechazar_inscripcion_torneo(
     request,
@@ -2619,8 +2799,10 @@ def rechazar_inscripcion_torneo(
     inscripcion_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2634,12 +2816,14 @@ def rechazar_inscripcion_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
 
+    # Obtiene la inscripción solicitada
     inscripcion = get_object_or_404(
         Inscripcion,
         id_inscripcion_pk=inscripcion_id,
@@ -2647,6 +2831,7 @@ def rechazar_inscripcion_torneo(
     )
 
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -2661,6 +2846,7 @@ def rechazar_inscripcion_torneo(
         != "inscripciones_abiertas"
     ):
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2679,6 +2865,7 @@ def rechazar_inscripcion_torneo(
 
     if inscripcion.estado != "pendiente":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2703,6 +2890,7 @@ def rechazar_inscripcion_torneo(
     )
 
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (
@@ -2718,14 +2906,17 @@ def rechazar_inscripcion_torneo(
         torneo_id=torneo.id_torneo_pk,
     )
 
+# Muestra las opciones administrativas de un torneo
 @login_required
 def administrar_torneo(
     request,
     torneo_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2739,6 +2930,7 @@ def administrar_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo.objects.select_related(
             "videojuego",
@@ -2748,6 +2940,7 @@ def administrar_torneo(
     )
 
 
+    # Obtiene las inscripciones correspondientes
     inscripciones = (
         Inscripcion.objects
         .filter(
@@ -2773,6 +2966,7 @@ def administrar_torneo(
     )
 
 
+    # Obtiene el bracket relacionado con el torneo
     bracket = (
         Bracket.objects
         .filter(
@@ -2782,6 +2976,7 @@ def administrar_torneo(
     )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "torneo": torneo,
 
@@ -2801,6 +2996,7 @@ def administrar_torneo(
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -2810,14 +3006,17 @@ def administrar_torneo(
         context,
     )
 
+# Gestiona la generación del bracket de un torneo
 @login_required
 def generar_bracket_torneo(
     request,
     torneo_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2831,6 +3030,7 @@ def generar_bracket_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
@@ -2839,6 +3039,7 @@ def generar_bracket_torneo(
 
     if torneo.estado != "en_curso":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2890,6 +3091,7 @@ def generar_bracket_torneo(
 
     if participantes_aprobados < 4:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -2905,6 +3107,7 @@ def generar_bracket_torneo(
         )
 
 
+    # Procesa la información enviada por el formulario
     if request.method == "POST":
 
         tipo = request.POST.get(
@@ -2923,6 +3126,7 @@ def generar_bracket_torneo(
             "eliminacion_doble",
         ]:
 
+            # Informa al usuario sobre el error encontrado
             messages.error(
                 request,
                 (
@@ -2957,6 +3161,7 @@ def generar_bracket_torneo(
             5,
         ]:
 
+            # Informa al usuario sobre el error encontrado
             messages.error(
                 request,
                 (
@@ -2978,6 +3183,7 @@ def generar_bracket_torneo(
             not in [4, 8]
         ):
 
+            # Informa al usuario sobre el error encontrado
             messages.error(
                 request,
                 (
@@ -2996,6 +3202,7 @@ def generar_bracket_torneo(
 
         try:
 
+            # Ejecuta los cambios dentro de una transacción
             with transaction.atomic():
 
                 bracket = Bracket(
@@ -3049,6 +3256,7 @@ def generar_bracket_torneo(
                 )
 
 
+            # Informa al usuario sobre el error encontrado
             messages.error(
                 request,
                 " ".join(
@@ -3062,6 +3270,7 @@ def generar_bracket_torneo(
             )
 
 
+        # Informa al usuario que la operación se completó correctamente
         messages.success(
             request,
             (
@@ -3076,6 +3285,7 @@ def generar_bracket_torneo(
         )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "torneo": torneo,
         "participantes_aprobados": (
@@ -3084,6 +3294,7 @@ def generar_bracket_torneo(
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -3093,6 +3304,7 @@ def generar_bracket_torneo(
         context,
     )
 
+# Determina si una serie ya tiene un ganador
 def _serie_esta_decidida(
     partida,
 ):
@@ -3144,6 +3356,7 @@ def _serie_esta_decidida(
         >= victorias_necesarias
     )
 
+# Verifica que los juegos anteriores de una serie estén completados
 def _juegos_anteriores_completados(
     partida,
 ):
@@ -3187,14 +3400,17 @@ def _juegos_anteriores_completados(
         == resultados_anteriores
     )
 
+# Muestra y organiza los resultados de un torneo
 @login_required
 def administrar_resultados_torneo(
     request,
     torneo_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -3208,12 +3424,14 @@ def administrar_resultados_torneo(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
 
+    # Obtiene el bracket relacionado con el torneo
     bracket = (
         Bracket.objects
         .filter(
@@ -3225,6 +3443,7 @@ def administrar_resultados_torneo(
 
     if bracket is None:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -3239,6 +3458,7 @@ def administrar_resultados_torneo(
         )
 
 
+    # Obtiene las partidas correspondientes
     partidas = (
         Partida.objects
         .filter(
@@ -3362,6 +3582,7 @@ def administrar_resultados_torneo(
         )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "torneo": torneo,
         "bracket": bracket,
@@ -3369,6 +3590,7 @@ def administrar_resultados_torneo(
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -3378,6 +3600,7 @@ def administrar_resultados_torneo(
         context,
     )
 
+# Registra y procesa el resultado de una partida
 @login_required
 def registrar_resultado_partida(
     request,
@@ -3385,8 +3608,10 @@ def registrar_resultado_partida(
     partida_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -3400,12 +3625,14 @@ def registrar_resultado_partida(
         )
 
 
+    # Obtiene el torneo solicitado
     torneo = get_object_or_404(
         Torneo,
         id_torneo_pk=torneo_id,
     )
 
 
+    # Obtiene la partida solicitada
     partida = get_object_or_404(
         Partida.objects.select_related(
             "bracket"
@@ -3417,6 +3644,7 @@ def registrar_resultado_partida(
 
     if torneo.estado != "en_curso":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -3549,6 +3777,7 @@ def registrar_resultado_partida(
 
     if len(participaciones) != 2:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -3563,6 +3792,7 @@ def registrar_resultado_partida(
         )
 
 
+    # Procesa la información enviada por el formulario
     if request.method == "POST":
 
         marcador_1 = request.POST.get(
@@ -3589,6 +3819,7 @@ def registrar_resultado_partida(
             ValueError,
         ):
 
+            # Informa al usuario sobre el error encontrado
             messages.error(
                 request,
                 (
@@ -3604,6 +3835,7 @@ def registrar_resultado_partida(
                 or marcador_2 < 0
             ):
 
+                # Informa al usuario sobre el error encontrado
                 messages.error(
                     request,
                     (
@@ -3614,6 +3846,7 @@ def registrar_resultado_partida(
 
             elif marcador_1 == marcador_2:
 
+                # Informa al usuario sobre el error encontrado
                 messages.error(
                     request,
                     (
@@ -3633,6 +3866,7 @@ def registrar_resultado_partida(
 
                 try:
 
+                    # Ejecuta los cambios dentro de una transacción
                     with transaction.atomic():
 
                         resultado.full_clean()
@@ -3664,6 +3898,7 @@ def registrar_resultado_partida(
                         )
 
 
+                    # Informa al usuario sobre el error encontrado
                     messages.error(
                         request,
                         " ".join(
@@ -3674,6 +3909,7 @@ def registrar_resultado_partida(
 
                 else:
 
+                    # Informa al usuario que la operación se completó correctamente
                     messages.success(
                         request,
                         (
@@ -3689,6 +3925,7 @@ def registrar_resultado_partida(
                     )
 
 
+    # Prepara los datos que se mostrarán en la interfaz
     context = {
         "torneo": torneo,
         "partida": partida,
@@ -3697,6 +3934,7 @@ def registrar_resultado_partida(
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         (
@@ -3706,11 +3944,14 @@ def registrar_resultado_partida(
         context,
     )
 
+# Prepara la administración y evaluación del módulo de inteligencia artificial
 @login_required
 def administracion_ia(request):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -3727,6 +3968,7 @@ def administracion_ia(request):
     resultado_comparacion = None
 
 
+    # Procesa la información enviada por el formulario
     if request.method == "POST":
 
         tipo_participacion = (
@@ -3740,6 +3982,7 @@ def administracion_ia(request):
             "equipos",
         ):
 
+            # Informa al usuario sobre el error encontrado
             messages.error(
                 request,
                 (
@@ -3765,6 +4008,7 @@ def administracion_ia(request):
                     resultado
                 )
 
+                # Informa al usuario que la operación se completó correctamente
                 messages.success(
                     request,
                     (
@@ -3779,6 +4023,7 @@ def administracion_ia(request):
                 == "datos_insuficientes"
             ):
 
+                # Muestra una advertencia al usuario
                 messages.warning(
                     request,
                     (
@@ -3796,6 +4041,7 @@ def administracion_ia(request):
                 == "datos_insuficientes_clases"
             ):
 
+                # Muestra una advertencia al usuario
                 messages.warning(
                     request,
                     (
@@ -3976,6 +4222,7 @@ def administracion_ia(request):
         )
 
 
+    # Prepara la información de un modelo para mostrarla en la interfaz
     def preparar_modelo(
         paquete
     ):
@@ -4118,6 +4365,7 @@ def administracion_ia(request):
         }
 
 
+    # Prepara la comparación de resultados entre modelos predictivos
     def preparar_comparacion(
         resultado
     ):
@@ -4331,6 +4579,7 @@ def administracion_ia(request):
     rendimiento_por_modelo = {}
 
 
+    # Obtiene las predicciones correspondientes
     predicciones = (
         Prediccion.objects
         .select_related(
@@ -4489,6 +4738,7 @@ def administracion_ia(request):
         )
     )
 
+    # Prepara los datos que se mostrarán en la interfaz
     contexto = {
         "minimo_muestras": (
             MINIMO_MUESTRAS
@@ -4543,20 +4793,24 @@ def administracion_ia(request):
     }
 
 
+    # Muestra la plantilla correspondiente
     return render(
         request,
         "torneos/administracion_ia.html",
         contexto,
     )
 
+# Genera una predicción desde la interfaz administrativa
 @login_required
 def generar_prediccion_web(
     request,
     partida_id,
 ):
 
+    # Verifica que el usuario tenga permisos administrativos
     if not request.user.is_staff:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -4570,6 +4824,7 @@ def generar_prediccion_web(
         )
 
 
+    # Verifica que la solicitud utilice el método POST
     if request.method != "POST":
 
         return redirect(
@@ -4577,6 +4832,7 @@ def generar_prediccion_web(
         )
 
 
+    # Obtiene la partida solicitada
     partida = get_object_or_404(
         Partida,
         id_partida_pk=partida_id,
@@ -4587,6 +4843,7 @@ def generar_prediccion_web(
 
     if torneo.estado != "en_curso":
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -4604,6 +4861,7 @@ def generar_prediccion_web(
         partida=partida
     ).exists():
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -4661,6 +4919,7 @@ def generar_prediccion_web(
 
     if cantidad_participantes != 2:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             (
@@ -4677,12 +4936,14 @@ def generar_prediccion_web(
 
     try:
 
+        # Genera la predicción correspondiente al enfrentamiento
         prediccion = generar_prediccion(
             partida
         )
 
     except ValidationError as error:
 
+        # Informa al usuario sobre el error encontrado
         messages.error(
             request,
             " ".join(error.messages),
@@ -4693,6 +4954,7 @@ def generar_prediccion_web(
         )
 
 
+    # Informa al usuario que la operación se completó correctamente
     messages.success(
         request,
         (

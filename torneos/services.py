@@ -4,9 +4,13 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+# Importa el modelo utilizado para las estadísticas
 from usuarios.models import Estadistica
+
+# Importa la función utilizada para generar predicciones
 from .ml import predecir_con_mejor_modelo
 
+# Importa los modelos utilizados por los servicios
 from .models import (
     Bracket,
     Inscripcion,
@@ -17,17 +21,22 @@ from .models import (
 )
 
 
+# Genera automáticamente un bracket de eliminación simple
 @transaction.atomic
 def generar_bracket_eliminacion_simple(bracket):
 
+    # Obtiene el torneo relacionado con el bracket
     torneo = bracket.torneo
 
+    # Verifica que el bracket sea de eliminación simple
+    # Ejecuta esta sincronización únicamente para eliminación simple.
     if bracket.tipo != "eliminacion_simple":
         raise ValidationError(
             "Esta función solamente genera brackets "
             "de eliminación simple."
         )
 
+    # Evita generar nuevamente las partidas de un bracket existente
     if Partida.objects.filter(
         bracket=bracket
     ).exists():
@@ -35,6 +44,7 @@ def generar_bracket_eliminacion_simple(bracket):
             "Este bracket ya tiene partidas generadas."
         )
 
+    # Obtiene las inscripciones aprobadas del torneo
     inscripciones = (
         Inscripcion.objects
         .filter(
@@ -44,6 +54,7 @@ def generar_bracket_eliminacion_simple(bracket):
         .order_by("id_inscripcion_pk")
     )
 
+    # Obtiene los jugadores si el torneo es individual
     if torneo.tipo_participacion == "individual":
 
         participantes = [
@@ -52,6 +63,7 @@ def generar_bracket_eliminacion_simple(bracket):
             if inscripcion.jugador_id
         ]
 
+    # Obtiene los equipos si el torneo es por equipos
     else:
 
         participantes = [
@@ -60,30 +72,35 @@ def generar_bracket_eliminacion_simple(bracket):
             if inscripcion.equipo_id
         ]
 
+    # Organiza aleatoriamente a los participantes
     random.shuffle(participantes)
 
     cantidad = len(participantes)
 
+    # Verifica que existan suficientes participantes
     if cantidad < 2:
         raise ValidationError(
             "Se necesitan al menos dos participantes "
             "aprobados para generar el bracket."
         )
 
-    # Determinar la próxima potencia de 2.
+    # Determina la próxima potencia de 2
     tamano_bracket = 1
 
     while tamano_bracket < cantidad:
         tamano_bracket *= 2
 
+    # Calcula la cantidad de pases automáticos necesarios
     cantidad_byes = (
         tamano_bracket - cantidad
     )
 
+    # Almacena los enfrentamientos iniciales
     emparejamientos = []
 
     indice = 0
 
+    # Asigna los pases automáticos
     for _ in range(cantidad_byes):
 
         emparejamientos.append(
@@ -95,10 +112,12 @@ def generar_bracket_eliminacion_simple(bracket):
 
         indice += 1
 
+    # Obtiene los participantes que no recibieron un pase automático
     participantes_restantes = (
         participantes[indice:]
     )
 
+    # Crea los enfrentamientos de los participantes restantes
     for indice_restante in range(
         0,
         len(participantes_restantes),
@@ -116,6 +135,7 @@ def generar_bracket_eliminacion_simple(bracket):
             )
         )
 
+    # Calcula la cantidad inicial de series
     series_por_fase = (
         tamano_bracket // 2
     )
@@ -123,8 +143,10 @@ def generar_bracket_eliminacion_simple(bracket):
     fase = 1
     numero_partida = 1
 
+    # Almacena las series que contienen pases automáticos
     series_con_bye = []
 
+    # Genera las diferentes fases del bracket
     while series_por_fase >= 1:
 
         for orden_fase in range(
@@ -136,6 +158,7 @@ def generar_bracket_eliminacion_simple(bracket):
             participante2 = None
             tiene_bye = False
 
+            # Asigna los participantes en la primera fase
             if fase == 1:
 
                 participante1, participante2 = (
@@ -150,6 +173,7 @@ def generar_bracket_eliminacion_simple(bracket):
 
             primera_ronda_serie = None
 
+            # Genera las partidas de acuerdo con el formato de la serie
             for ronda in range(
                 1,
                 bracket.mejor_de + 1
@@ -157,9 +181,11 @@ def generar_bracket_eliminacion_simple(bracket):
 
                 estado_partida = "pendiente"
 
+                # Cancela las partidas que corresponden a un pase automático
                 if tiene_bye:
                     estado_partida = "cancelada"
 
+                # Crea la partida
                 partida = Partida.objects.create(
                     bracket=bracket,
                     numero=numero_partida,
@@ -170,11 +196,14 @@ def generar_bracket_eliminacion_simple(bracket):
                     estado=estado_partida,
                 )
 
+                # Guarda la primera partida de la serie
                 if primera_ronda_serie is None:
                     primera_ronda_serie = partida
 
+                # Asigna participantes solamente en la primera fase
                 if fase == 1:
 
+                    # Registra participantes individuales
                     if (
                         torneo.tipo_participacion
                         == "individual"
@@ -200,6 +229,7 @@ def generar_bracket_eliminacion_simple(bracket):
                                 estado="pendiente",
                             )
 
+                    # Registra participantes por equipos
                     else:
 
                         ParticipacionEquipoPartida.objects.create(
@@ -222,6 +252,7 @@ def generar_bracket_eliminacion_simple(bracket):
                                 estado="pendiente",
                             )
 
+            # Registra al participante que avanza por pase automático
             if tiene_bye:
 
                 if (
@@ -246,12 +277,15 @@ def generar_bracket_eliminacion_simple(bracket):
 
             numero_partida += 1
 
+        # Finaliza cuando se genera la última fase
         if series_por_fase == 1:
             break
 
+        # Reduce la cantidad de series para la siguiente fase
         series_por_fase //= 2
         fase += 1
 
+    # Sincroniza el avance de los participantes con pase automático
     for partida_bye, ganador_bye in series_con_bye:
 
         sincronizar_avance_serie(
@@ -259,28 +293,34 @@ def generar_bracket_eliminacion_simple(bracket):
             ganador_bye
         )
 
+    # Marca el bracket como generado
     bracket.estado = "generado"
 
     bracket.save(
         update_fields=["estado"]
     )
 
+    # Devuelve la cantidad total de partidas generadas
     return Partida.objects.filter(
         bracket=bracket
     ).count()
 
 
+# Genera automáticamente un bracket de eliminación doble
 @transaction.atomic
 def generar_bracket_eliminacion_doble(bracket):
 
+    # Obtiene el torneo relacionado con el bracket
     torneo = bracket.torneo
 
+    # Verifica que el bracket sea de eliminación doble
     if bracket.tipo != "eliminacion_doble":
         raise ValidationError(
             "Esta función solamente genera brackets "
             "de eliminación doble."
         )
 
+    # Evita generar nuevamente las partidas de un bracket existente
     if Partida.objects.filter(
         bracket=bracket
     ).exists():
@@ -288,6 +328,7 @@ def generar_bracket_eliminacion_doble(bracket):
             "Este bracket ya tiene partidas generadas."
         )
 
+    # Obtiene las inscripciones aprobadas del torneo
     inscripciones = (
         Inscripcion.objects
         .filter(
@@ -297,6 +338,7 @@ def generar_bracket_eliminacion_doble(bracket):
         .order_by("id_inscripcion_pk")
     )
 
+    # Obtiene los jugadores si el torneo es individual
     if torneo.tipo_participacion == "individual":
 
         participantes = [
@@ -305,6 +347,7 @@ def generar_bracket_eliminacion_doble(bracket):
             if inscripcion.jugador_id
         ]
 
+    # Obtiene los equipos si el torneo es por equipos
     else:
 
         participantes = [
@@ -315,6 +358,7 @@ def generar_bracket_eliminacion_doble(bracket):
 
     cantidad = len(participantes)
 
+    # Verifica que existan exactamente 4 u 8 participantes
     if cantidad not in (4, 8):
         raise ValidationError(
             "La eliminación doble actualmente "
@@ -322,8 +366,10 @@ def generar_bracket_eliminacion_doble(bracket):
             "participantes aprobados."
         )
 
+    # Organiza aleatoriamente a los participantes
     random.shuffle(participantes)
 
+    # Define la estructura para cuatro participantes
     if cantidad == 4:
 
         series = [
@@ -385,6 +431,7 @@ def generar_bracket_eliminacion_doble(bracket):
             },
         ]
 
+    # Define la estructura para ocho participantes
     else:
 
         series = [
@@ -527,8 +574,10 @@ def generar_bracket_eliminacion_doble(bracket):
             },
         ]
 
+    # Recorre todas las series definidas en el bracket
     for serie in series:
 
+        # Crea las partidas necesarias según el formato de la serie
         for ronda in range(
             1,
             bracket.mejor_de + 1
@@ -552,12 +601,14 @@ def generar_bracket_eliminacion_doble(bracket):
                 serie["participante2"]
             )
 
+            # Las series futuras se crean inicialmente sin participantes
             if (
                 participante1 is None
                 or participante2 is None
             ):
                 continue
 
+            # Registra los jugadores en las partidas individuales
             if (
                 torneo.tipo_participacion
                 == "individual"
@@ -577,6 +628,7 @@ def generar_bracket_eliminacion_doble(bracket):
                     estado="pendiente",
                 )
 
+            # Registra los equipos en las partidas por equipos
             else:
 
                 ParticipacionEquipoPartida.objects.create(
@@ -593,22 +645,27 @@ def generar_bracket_eliminacion_doble(bracket):
                     estado="pendiente",
                 )
 
+    # Marca el bracket como generado
     bracket.estado = "generado"
 
     bracket.save(
         update_fields=["estado"]
     )
 
+    # Devuelve la cantidad total de partidas generadas
     return Partida.objects.filter(
         bracket=bracket
     ).count()
 
 
+# Calcula una tasa de victorias suavizada para evitar valores extremos.
 def calcular_tasa_suavizada(estadistica):
 
+    # Devuelve una tasa neutral cuando no existen estadísticas.
     if estadistica is None:
         return Decimal("0.50")
 
+    # Obtiene las victorias y partidas históricas.
     victorias = Decimal(
         estadistica.victorias
     )
@@ -617,6 +674,7 @@ def calcular_tasa_suavizada(estadistica):
         estadistica.partidas_jugadas
     )
 
+    # Aplica suavizado para calcular la tasa histórica.
     return (
         victorias + Decimal("1")
     ) / (
@@ -624,24 +682,30 @@ def calcular_tasa_suavizada(estadistica):
     )
 
 
+# Genera una predicción utilizando el baseline estadístico.
 def generar_prediccion_estadistica(partida):
 
+    # Obtiene el torneo asociado con la partida.
     torneo = partida.bracket.torneo
 
+    # Evita generar predicciones para torneos finalizados.
     if torneo.estado == "finalizado":
         raise ValidationError(
             "No se puede generar una predicción "
             "para un torneo finalizado."
         )
 
+    # Evita generar predicciones después de registrar un resultado.
     if hasattr(partida, "resultado"):
         raise ValidationError(
             "No se puede generar una predicción "
             "porque la partida ya tiene resultado."
         )
 
+    # Define el modelo estadístico utilizado.
     modelo = "Baseline_Estadistico_v1"
 
+    # Evita duplicar predicciones del mismo modelo.
     if Prediccion.objects.filter(
         partida=partida,
         modelo_utilizado=modelo,
@@ -651,6 +715,7 @@ def generar_prediccion_estadistica(partida):
             "para esta partida."
         )
 
+    # Obtiene los participantes según el tipo de torneo.
     if torneo.tipo_participacion == "individual":
 
         participaciones = list(
@@ -669,6 +734,7 @@ def generar_prediccion_estadistica(partida):
             .order_by("posicion")
         )
 
+    # Verifica que la partida tenga exactamente dos participantes.
     if len(participaciones) != 2:
         raise ValidationError(
             "La partida debe tener exactamente "
@@ -676,6 +742,7 @@ def generar_prediccion_estadistica(partida):
             "una predicción."
         )
 
+    # Obtiene al participante ubicado en la posición 1.
     participante1 = next(
         (
             participacion
@@ -685,6 +752,7 @@ def generar_prediccion_estadistica(partida):
         None,
     )
 
+    # Obtiene al participante ubicado en la posición 2.
     participante2 = next(
         (
             participacion
@@ -703,6 +771,7 @@ def generar_prediccion_estadistica(partida):
             "en las posiciones 1 y 2."
         )
 
+    # Obtiene las estadísticas históricas de ambos participantes.
     if torneo.tipo_participacion == "individual":
 
         estadistica1 = (
@@ -739,6 +808,7 @@ def generar_prediccion_estadistica(partida):
             .first()
         )
 
+    # Calcula las tasas suavizadas de ambos participantes.
     tasa1 = calcular_tasa_suavizada(
         estadistica1
     )
@@ -747,6 +817,7 @@ def generar_prediccion_estadistica(partida):
         estadistica2
     )
 
+    # Suma ambas tasas para convertirlas en probabilidades relativas.
     total = tasa1 + tasa2
 
     if total == 0:
@@ -769,6 +840,7 @@ def generar_prediccion_estadistica(partida):
         - probabilidad1
     )
 
+    # Crea y almacena la predicción estadística.
     prediccion = Prediccion(
         partida=partida,
         probabilidad_participante1=probabilidad1,
@@ -782,14 +854,17 @@ def generar_prediccion_estadistica(partida):
     return prediccion
 
 
+# Genera una predicción utilizando ML o el baseline estadístico como respaldo.
 def generar_prediccion(partida):
 
+    # Intenta generar la predicción con el mejor modelo de ML disponible.
     resultado_ml = (
         predecir_con_mejor_modelo(
             partida
         )
     )
 
+    # Utiliza el baseline estadístico si no existe un modelo ML aplicable.
     if resultado_ml is None:
 
         return (
@@ -799,6 +874,7 @@ def generar_prediccion(partida):
         )
 
 
+    # Guarda la predicción generada por el modelo seleccionado.
     prediccion = Prediccion.objects.create(
         partida=partida,
 
@@ -824,8 +900,10 @@ def generar_prediccion(partida):
     return prediccion
 
 
+# Recalcula las estadísticas acumuladas de un jugador.
 def recalcular_estadistica_jugador(jugador):
 
+    # Obtiene las participaciones finalizadas del jugador.
     participaciones = (
         ParticipacionPartida.objects
         .filter(
@@ -838,10 +916,12 @@ def recalcular_estadistica_jugador(jugador):
         )
     )
 
+    # Inicializa los acumuladores de estadísticas del jugador.
     victorias = 0
     derrotas = 0
     torneos = set()
 
+    # Recorre las partidas para determinar victorias y derrotas.
     for participacion in participaciones:
 
         resultado = participacion.partida.resultado
@@ -866,6 +946,7 @@ def recalcular_estadistica_jugador(jugador):
             participacion.partida.bracket.torneo_id
         )
 
+    # Obtiene o crea el registro estadístico del jugador.
     estadistica, creada = Estadistica.objects.get_or_create(
         jugador=jugador,
         defaults={
@@ -876,6 +957,7 @@ def recalcular_estadistica_jugador(jugador):
         }
     )
 
+    # Actualiza los valores acumulados del jugador.
     estadistica.victorias = victorias
     estadistica.derrotas = derrotas
     estadistica.partidas_jugadas = (
@@ -886,8 +968,10 @@ def recalcular_estadistica_jugador(jugador):
     estadistica.save()
 
 
+# Recalcula las estadísticas acumuladas de un equipo.
 def recalcular_estadistica_equipo(equipo):
 
+    # Obtiene las participaciones finalizadas del equipo.
     participaciones = (
         ParticipacionEquipoPartida.objects
         .filter(
@@ -928,6 +1012,7 @@ def recalcular_estadistica_equipo(equipo):
             participacion.partida.bracket.torneo_id
         )
 
+    # Obtiene o crea el registro estadístico del equipo.
     estadistica, creada = Estadistica.objects.get_or_create(
         equipo=equipo,
         defaults={
@@ -938,6 +1023,7 @@ def recalcular_estadistica_equipo(equipo):
         }
     )
 
+    # Actualiza los valores acumulados del equipo.
     estadistica.victorias = victorias
     estadistica.derrotas = derrotas
     estadistica.partidas_jugadas = (
@@ -948,10 +1034,13 @@ def recalcular_estadistica_equipo(equipo):
     estadistica.save()
 
 
+# Recalcula la mejor posición y los torneos ganados por un jugador.
 def recalcular_mejor_posicion_jugador(jugador):
 
+    # Inicializa la lista de posiciones obtenidas por el jugador.
     posiciones = []
 
+    # Obtiene los brackets finalizados en los que participó el jugador.
     bracket_ids = (
         ParticipacionPartida.objects
         .filter(
@@ -965,18 +1054,22 @@ def recalcular_mejor_posicion_jugador(jugador):
         .distinct()
     )
 
+    # Analiza cada bracket finalizado del jugador.
     for bracket_id in bracket_ids:
 
         bracket = Bracket.objects.get(
             pk=bracket_id
         )
 
+        # Determina la sección donde se encuentra la final.
+        # Procesa el avance según las reglas de eliminación doble.
         if bracket.tipo == "eliminacion_doble":
             seccion_final = "grand_final"
         else:
             seccion_final = "principal"
 
 
+        # Obtiene las fases finales del bracket.
         fases_finales = (
             ParticipacionPartida.objects
             .filter(
@@ -1003,6 +1096,7 @@ def recalcular_mejor_posicion_jugador(jugador):
         )
 
 
+        # Busca la participación del jugador en la fase final.
         participacion_final = (
             ParticipacionPartida.objects
             .filter(
@@ -1027,15 +1121,18 @@ def recalcular_mejor_posicion_jugador(jugador):
         elif participacion_final.estado == "eliminado":
             posiciones.append(2)
 
+    # Obtiene el registro estadístico del jugador.
     estadistica, creada = Estadistica.objects.get_or_create(
         jugador=jugador
     )
 
+    # Guarda la mejor posición alcanzada.
     if posiciones:
         estadistica.mejor_posicion = min(posiciones)
     else:
         estadistica.mejor_posicion = None
 
+    # Calcula la cantidad de torneos ganados por el jugador.
     estadistica.torneos_ganados = (
         ParticipacionPartida.objects
         .filter(
@@ -1053,10 +1150,13 @@ def recalcular_mejor_posicion_jugador(jugador):
     estadistica.save()
 
 
+# Recalcula la mejor posición y los torneos ganados por un equipo.
 def recalcular_mejor_posicion_equipo(equipo):
 
+    # Inicializa la lista de posiciones obtenidas por el equipo.
     posiciones = []
 
+    # Obtiene los brackets finalizados en los que participó el equipo.
     bracket_ids = (
         ParticipacionEquipoPartida.objects
         .filter(
@@ -1082,6 +1182,7 @@ def recalcular_mejor_posicion_equipo(equipo):
             seccion_final = "principal"
 
 
+        # Obtiene las fases finales del bracket del equipo.
         fases_finales = (
             ParticipacionEquipoPartida.objects
             .filter(
@@ -1108,6 +1209,7 @@ def recalcular_mejor_posicion_equipo(equipo):
         )
 
 
+        # Busca la participación del equipo en la fase final.
         participacion_final = (
             ParticipacionEquipoPartida.objects
             .filter(
@@ -1132,6 +1234,7 @@ def recalcular_mejor_posicion_equipo(equipo):
         elif participacion_final.estado == "eliminado":
             posiciones.append(2)
 
+    # Obtiene el registro estadístico del equipo.
     estadistica, creada = Estadistica.objects.get_or_create(
         equipo=equipo
     )
@@ -1141,6 +1244,7 @@ def recalcular_mejor_posicion_equipo(equipo):
     else:
         estadistica.mejor_posicion = None
 
+    # Calcula la cantidad de torneos ganados por el equipo.
     estadistica.torneos_ganados = (
         ParticipacionEquipoPartida.objects
         .filter(
@@ -1158,8 +1262,10 @@ def recalcular_mejor_posicion_equipo(equipo):
     estadistica.save()
 
 
+# Obtiene los participantes asociados con una partida.
 def obtener_participaciones(partida):
 
+    # Obtiene el torneo para determinar el tipo de participante.
     torneo = partida.bracket.torneo
 
     if torneo.tipo_participacion == "individual":
@@ -1179,22 +1285,26 @@ def obtener_participaciones(partida):
     )
 
 
+# Obtiene el identificador del jugador o equipo participante.
 def obtener_clave_participante(
     participacion,
     tipo_participacion
 ):
 
+    # Devuelve el identificador correspondiente al tipo de participante.
     if tipo_participacion == "individual":
         return participacion.jugador_id
 
     return participacion.equipo_id
 
 
+# Sincroniza el avance del ganador hacia la siguiente fase.
 def sincronizar_avance_serie(
     partida,
     ganador_serie=None
 ):
 
+    # Obtiene el bracket y torneo asociados.
     bracket = partida.bracket
     torneo = bracket.torneo
 
@@ -1207,6 +1317,7 @@ def sincronizar_avance_serie(
     ):
         return
 
+    # Calcula la fase y posición de destino del ganador.
     siguiente_fase = (
         partida.fase_bracket + 1
     )
@@ -1220,6 +1331,7 @@ def sincronizar_avance_serie(
     else:
         posicion_destino = 2
 
+    # Obtiene las rondas que componen la siguiente serie.
     rondas_destino = list(
         Partida.objects
         .filter(
@@ -1235,8 +1347,10 @@ def sincronizar_avance_serie(
     if not rondas_destino:
         return
 
+    # Actualiza el participante de destino en torneos individuales.
     if torneo.tipo_participacion == "individual":
 
+        # Mantiene la serie abierta si todavía no existe un ganador.
         if ganador_serie is None:
 
             ParticipacionPartida.objects.filter(
@@ -1281,6 +1395,7 @@ def sincronizar_avance_serie(
             participacion.full_clean()
             participacion.save()
 
+    # Actualiza el participante de destino en torneos por equipos.
     else:
 
         if ganador_serie is None:
@@ -1328,8 +1443,10 @@ def sincronizar_avance_serie(
             participacion.save()
 
 
+# Verifica si una serie corresponde a la final del bracket.
 def es_serie_final(partida):
 
+    # Verifica que la partida tenga una fase asignada.
     if partida.fase_bracket is None:
         return False
 
@@ -1337,17 +1454,20 @@ def es_serie_final(partida):
         partida.fase_bracket + 1
     )
 
+    # Comprueba si existe una fase posterior.
     return not Partida.objects.filter(
         bracket=partida.bracket,
         fase_bracket=siguiente_fase,
     ).exists()
 
 
+# Finaliza el bracket y el torneo, asignando campeón y eliminado.
 def finalizar_torneo(
     partida,
     ganador_serie
 ):
 
+    # Obtiene el bracket y torneo que serán finalizados.
     bracket = partida.bracket
     torneo = bracket.torneo
 
@@ -1361,12 +1481,14 @@ def finalizar_torneo(
             )
         )
 
+        # Marca al jugador ganador como campeón.
         participaciones_final.filter(
             jugador_id=ganador_serie
         ).update(
             estado="campeon"
         )
 
+        # Marca al jugador contrario como eliminado.
         participaciones_final.exclude(
             jugador_id=ganador_serie
         ).update(
@@ -1388,12 +1510,14 @@ def finalizar_torneo(
             )
         )
 
+        # Marca al equipo ganador como campeón.
         participaciones_final.filter(
             equipo_id=ganador_serie
         ).update(
             estado="campeon"
         )
 
+        # Marca al equipo contrario como eliminado.
         participaciones_final.exclude(
             equipo_id=ganador_serie
         ).update(
@@ -1405,6 +1529,7 @@ def finalizar_torneo(
             .select_related("equipo")
         )
 
+    # Marca el bracket y el torneo como finalizados.
     bracket.estado = "finalizado"
     bracket.save(
         update_fields=["estado"]
@@ -1415,6 +1540,7 @@ def finalizar_torneo(
         update_fields=["estado"]
     )
 
+    # Recalcula la posición final de los jugadores.
     if torneo.tipo_participacion == "individual":
 
         jugadores = {}
@@ -1429,6 +1555,7 @@ def finalizar_torneo(
                 jugador
             )
 
+    # Recalcula la posición final de los equipos.
     else:
 
         equipos = {}
@@ -1444,6 +1571,7 @@ def finalizar_torneo(
             )
 
 
+# Asigna un participante a una serie posterior del bracket.
 def asignar_participante_destino(
     partida_origen,
     numero_destino,
@@ -1451,9 +1579,11 @@ def asignar_participante_destino(
     participante_id
 ):
 
+    # Obtiene el bracket y torneo de la partida de origen.
     bracket = partida_origen.bracket
     torneo = bracket.torneo
 
+    # Obtiene todas las rondas de la serie de destino.
     rondas_destino = list(
         Partida.objects
         .filter(
@@ -1463,6 +1593,7 @@ def asignar_participante_destino(
         .order_by("ronda")
     )
 
+    # Verifica que la serie de destino exista.
     if not rondas_destino:
         raise ValidationError(
             f"No existe la Partida {numero_destino} "
@@ -1480,6 +1611,7 @@ def asignar_participante_destino(
                 "resultados registrados."
             )
 
+    # Asigna el jugador a todas las rondas de la serie de destino.
     if torneo.tipo_participacion == "individual":
 
         ParticipacionPartida.objects.filter(
@@ -1499,6 +1631,7 @@ def asignar_participante_destino(
             participacion.full_clean()
             participacion.save()
 
+    # Asigna el equipo a todas las rondas de la serie de destino.
     else:
 
         ParticipacionEquipoPartida.objects.filter(
@@ -1521,15 +1654,18 @@ def asignar_participante_destino(
             participacion.save()
 
 
+# Procesa el avance de ganadores y perdedores en eliminación doble.
 def procesar_avance_eliminacion_doble(
     partida,
     ganador_serie
 ):
 
+    # Obtiene la información de la serie que acaba de finalizar.
     bracket = partida.bracket
     torneo = bracket.torneo
     numero = partida.numero
 
+    # Determina si el bracket corresponde a 4 u 8 participantes.
     cantidad_series = (
         Partida.objects
         .filter(bracket=bracket)
@@ -1538,6 +1674,7 @@ def procesar_avance_eliminacion_doble(
         .count()
     )
 
+    # Define las rutas de avance para un bracket de cuatro participantes.
     if cantidad_series == 7:
 
         rutas = {
@@ -1566,6 +1703,7 @@ def procesar_avance_eliminacion_doble(
         numero_grand_final = 6
         numero_reset = 7
 
+    # Define las rutas de avance para un bracket de ocho participantes.
     elif cantidad_series == 15:
 
         rutas = {
@@ -1639,6 +1777,7 @@ def procesar_avance_eliminacion_doble(
             "no es reconocida."
         )
 
+    # Obtiene los participantes de la serie finalizada.
     if torneo.tipo_participacion == "individual":
 
         participaciones_serie = (
@@ -1683,6 +1822,7 @@ def procesar_avance_eliminacion_doble(
             "dos participantes."
         )
 
+    # Determina el participante que perdió la serie.
     perdedor_serie = next(
         (
             participante_id
@@ -1698,6 +1838,7 @@ def procesar_avance_eliminacion_doble(
             "el perdedor de la serie."
         )
 
+    # Define una función auxiliar para actualizar el estado del participante.
     def cambiar_estado(
         participante_id,
         estado
@@ -1723,6 +1864,7 @@ def procesar_avance_eliminacion_doble(
             )
 
     # GRAND FINAL
+    # Procesa el comportamiento especial de la Grand Final.
     if numero == numero_grand_final:
 
         if torneo.tipo_participacion == "individual":
@@ -1849,6 +1991,7 @@ def procesar_avance_eliminacion_doble(
             return
 
     # GRAND FINAL RESET
+    # Finaliza el torneo cuando se completa el Grand Final Reset.
     if numero == numero_reset:
 
         finalizar_torneo(
@@ -1858,6 +2001,7 @@ def procesar_avance_eliminacion_doble(
 
         return
 
+    # Obtiene la ruta de avance correspondiente a la serie.
     ruta = rutas.get(numero)
 
     if ruta is None:
@@ -1868,6 +2012,7 @@ def procesar_avance_eliminacion_doble(
 
     destino_ganador = ruta["ganador"]
 
+    # Envía al ganador a su siguiente serie.
     asignar_participante_destino(
         partida,
         numero_destino=destino_ganador[0],
@@ -1882,6 +2027,7 @@ def procesar_avance_eliminacion_doble(
 
     destino_perdedor = ruta["perdedor"]
 
+    # Envía al perdedor al losers bracket cuando corresponde.
     if destino_perdedor is not None:
 
         asignar_participante_destino(
@@ -1904,8 +2050,10 @@ def procesar_avance_eliminacion_doble(
         )
 
 
+# Recalcula el estado y el ganador de una serie.
 def recalcular_serie(partida):
 
+    # Obtiene el bracket y calcula las victorias necesarias para ganar la serie.
     bracket = partida.bracket
     torneo = bracket.torneo
 
@@ -1913,6 +2061,7 @@ def recalcular_serie(partida):
         bracket.mejor_de // 2
     ) + 1
 
+    # Obtiene todas las rondas pertenecientes a la misma serie.
     rondas = list(
         Partida.objects
         .filter(
@@ -1922,8 +2071,10 @@ def recalcular_serie(partida):
         .order_by("ronda")
     )
 
+    # Inicializa el conteo de victorias por participante.
     victorias = {}
 
+    # Recorre las rondas para contabilizar los resultados.
     for ronda in rondas:
 
         resultado = getattr(
@@ -2028,10 +2179,12 @@ def recalcular_serie(partida):
             )
         )
 
+    # Restablece temporalmente el estado de los participantes de la serie.
     participaciones_serie.update(
         estado="pendiente"
     )
 
+    # Determina si algún participante alcanzó las victorias necesarias.
     ganador_serie = None
 
     for participante_id, cantidad in victorias.items():
@@ -2049,6 +2202,7 @@ def recalcular_serie(partida):
 
         return
 
+    # Cancela las rondas restantes cuando la serie ya tiene ganador.
     for ronda in rondas:
 
         resultado = getattr(
@@ -2078,6 +2232,7 @@ def recalcular_serie(partida):
     if bracket.tipo != "eliminacion_simple":
         return
 
+    # Finaliza el torneo si esta era la serie final.
     if es_serie_final(partida):
 
         finalizar_torneo(
@@ -2115,25 +2270,30 @@ def recalcular_serie(partida):
             estado="eliminado"
         )
 
+    # Envía al ganador a la siguiente fase en eliminación simple.
     sincronizar_avance_serie(
         partida,
         ganador_serie
     )
 
 
+# Procesa un resultado registrado y actualiza el torneo.
 def procesar_resultado(resultado):
 
+    # Obtiene la partida y torneo relacionados con el resultado.
     partida = resultado.partida
     torneo = partida.bracket.torneo
 
     bracket = partida.bracket
 
+    # Marca el bracket como en curso cuando corresponde.
     if bracket.estado != "finalizado":
         bracket.estado = "en_curso"
         bracket.save(
             update_fields=["estado"]
         )
 
+    # Marca el torneo como en curso cuando corresponde.
     if torneo.estado not in (
         "finalizado",
         "cancelado",
@@ -2143,15 +2303,18 @@ def procesar_resultado(resultado):
             update_fields=["estado"]
         )
 
+    # Marca la partida como finalizada.
     partida.estado = "finalizada"
     partida.save(
         update_fields=["estado"]
     )
 
+    # Obtiene los participantes para actualizar sus estadísticas.
     participaciones = obtener_participaciones(
         partida
     )
 
+    # Recalcula las estadísticas después de revertir el resultado.
     if torneo.tipo_participacion == "individual":
 
         for participacion in participaciones:
@@ -2166,17 +2329,21 @@ def procesar_resultado(resultado):
                 participacion.equipo
             )
 
+    # Recalcula la serie y procesa el avance del ganador.
     recalcular_serie(partida)
 
 
+# Revierte los efectos de un resultado eliminado o modificado.
 def revertir_resultado(partida):
 
+    # Obtiene el torneo y participantes asociados con la partida.
     torneo = partida.bracket.torneo
 
     participaciones = obtener_participaciones(
         partida
     )
 
+    # Restaura el estado original de la partida.
     if partida.fecha_hora:
         partida.estado = "programada"
     else:
@@ -2186,6 +2353,7 @@ def revertir_resultado(partida):
         update_fields=["estado"]
     )
 
+    # Recalcula las estadísticas después de revertir el resultado.
     if torneo.tipo_participacion == "individual":
 
         for participacion in participaciones:
@@ -2200,4 +2368,5 @@ def revertir_resultado(partida):
                 participacion.equipo
             )
 
+    # Recalcula la serie después de revertir el resultado.
     recalcular_serie(partida)

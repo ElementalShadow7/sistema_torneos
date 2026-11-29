@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.utils import timezone
 from unittest.mock import patch
 
+# Importa los modelos relacionados con usuarios y estadísticas
 from usuarios.models import (
     Equipo,
     Estadistica,
@@ -12,6 +13,7 @@ from usuarios.models import (
     Usuario,
 )
 
+# Importa los modelos principales del sistema de torneos
 from .models import (
     Bracket,
     Inscripcion,
@@ -24,13 +26,18 @@ from .models import (
     Videojuego,
 )
 
+# Importa los servicios utilizados durante las pruebas
 from .services import (
     generar_bracket_eliminacion_doble,
     generar_bracket_eliminacion_simple,
     generar_prediccion,
 )
+
+
+# Prueba el acceso a las páginas públicas del sistema
 class AccesoPublicoTests(TestCase):
 
+    # Verifica que el dashboard pueda consultarse sin iniciar sesión
     def test_dashboard_es_publico(self):
 
         response = self.client.get(
@@ -42,7 +49,7 @@ class AccesoPublicoTests(TestCase):
             200,
         )
 
-
+    # Verifica que la lista de torneos sea pública
     def test_lista_torneos_es_publica(self):
 
         response = self.client.get(
@@ -54,7 +61,7 @@ class AccesoPublicoTests(TestCase):
             200,
         )
 
-
+    # Verifica que el ranking pueda consultarse públicamente
     def test_ranking_es_publico(self):
 
         response = self.client.get(
@@ -66,7 +73,7 @@ class AccesoPublicoTests(TestCase):
             200,
         )
 
-
+    # Verifica que el perfil personal requiera autenticación
     def test_mi_perfil_requiere_login(self):
 
         response = self.client.get(
@@ -78,7 +85,7 @@ class AccesoPublicoTests(TestCase):
             302,
         )
 
-
+    # Verifica que la sección de torneos personales requiera autenticación
     def test_mis_torneos_requiere_login(self):
 
         response = self.client.get(
@@ -90,7 +97,7 @@ class AccesoPublicoTests(TestCase):
             302,
         )
 
-
+    # Verifica que los enfrentamientos personales requieran autenticación
     def test_mis_enfrentamientos_requiere_login(
         self
     ):
@@ -106,7 +113,7 @@ class AccesoPublicoTests(TestCase):
             302,
         )
 
-
+    # Verifica que la información del equipo requiera autenticación
     def test_mi_equipo_requiere_login(self):
 
         response = self.client.get(
@@ -119,10 +126,13 @@ class AccesoPublicoTests(TestCase):
         )
 
 
+# Prueba las funciones disponibles para un jugador autenticado
 class AccesoJugadorTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
+        # Crea el rol de jugador
         self.rol_jugador = Rol.objects.create(
             nombre="Jugador",
             descripcion=(
@@ -130,6 +140,7 @@ class AccesoJugadorTests(TestCase):
             ),
         )
 
+        # Crea un usuario de prueba
         self.usuario = Usuario.objects.create_user(
             username="jugador_test",
             email="jugador_test@example.com",
@@ -140,13 +151,14 @@ class AccesoJugadorTests(TestCase):
             is_superuser=False,
         )
 
+        # Crea el perfil del jugador
         self.jugador = Jugador.objects.create(
             usuario=self.usuario,
             alias="TestPlayer",
             pais="Puerto Rico",
         )
 
-
+    # Verifica que el jugador pueda iniciar sesión correctamente
     def test_jugador_puede_iniciar_sesion(self):
 
         login_correcto = self.client.login(
@@ -158,9 +170,10 @@ class AccesoJugadorTests(TestCase):
             login_correcto
         )
 
-
+    # Verifica que el jugador pueda acceder a su perfil
     def test_jugador_puede_ver_mi_perfil(self):
 
+        # Inicia sesión con el usuario de prueba
         self.client.login(
             username="jugador_test",
             password="PruebaSegura123!",
@@ -170,16 +183,18 @@ class AccesoJugadorTests(TestCase):
             reverse("torneos:mi_perfil")
         )
 
+        # Verifica que la página responda correctamente
         self.assertEqual(
             response.status_code,
             200,
         )
 
-
+    # Verifica que el jugador pueda consultar sus torneos
     def test_jugador_puede_ver_mis_torneos(
         self
     ):
 
+        # Inicia sesión con el usuario de prueba
         self.client.login(
             username="jugador_test",
             password="PruebaSegura123!",
@@ -189,12 +204,13 @@ class AccesoJugadorTests(TestCase):
             reverse("torneos:mis_torneos")
         )
 
+        # Verifica que la página responda correctamente
         self.assertEqual(
             response.status_code,
             200,
         )
 
-
+    # Verifica que jugador puede ver mi equipo
     def test_jugador_puede_ver_mi_equipo(self):
 
         self.client.login(
@@ -211,8 +227,10 @@ class AccesoJugadorTests(TestCase):
             200,
         )
 
+# Prueba el registro y validación de nuevos jugadores
 class RegistroJugadorTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -221,6 +239,7 @@ class RegistroJugadorTests(TestCase):
         )
 
 
+    # Verifica que registro jugador crea usuario y perfil
     def test_registro_jugador_crea_usuario_y_perfil(
         self
     ):
@@ -281,6 +300,7 @@ class RegistroJugadorTests(TestCase):
         )
 
 
+    # Verifica que registro rechaza nombre de usuario duplicado
     def test_registro_rechaza_username_duplicado(
         self
     ):
@@ -319,6 +339,7 @@ class RegistroJugadorTests(TestCase):
         )
 
 
+    # Verifica que registro rechaza email duplicado
     def test_registro_rechaza_email_duplicado(
         self
     ):
@@ -356,6 +377,7 @@ class RegistroJugadorTests(TestCase):
         )
 
 
+    # Verifica que registro rechaza contraseñas distintos
     def test_registro_rechaza_passwords_distintos(
         self
     ):
@@ -385,8 +407,10 @@ class RegistroJugadorTests(TestCase):
             ).exists()
         )
 
+# Prueba los permisos asignados a los jugadores
 class PermisosUsuarioTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -413,6 +437,7 @@ class PermisosUsuarioTests(TestCase):
         )
 
 
+    # Verifica que jugador no es staff
     def test_jugador_no_es_staff(self):
 
         self.assertFalse(
@@ -424,6 +449,7 @@ class PermisosUsuarioTests(TestCase):
         )
 
 
+    # Verifica que jugador no puede acceder administración
     def test_jugador_no_puede_acceder_admin(
         self
     ):
@@ -443,6 +469,7 @@ class PermisosUsuarioTests(TestCase):
         )
 
 
+    # Verifica que jugador puede usar area personal
     def test_jugador_puede_usar_area_personal(
         self
     ):
@@ -470,8 +497,10 @@ class PermisosUsuarioTests(TestCase):
                 200,
             )
 
+# Prueba el proceso de inscripción en torneos individuales
 class InscripcionIndividualTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -529,6 +558,7 @@ class InscripcionIndividualTests(TestCase):
         )
 
 
+    # Inicia sesión con el jugador utilizado en las pruebas
     def iniciar_sesion(self):
 
         return self.client.login(
@@ -537,6 +567,7 @@ class InscripcionIndividualTests(TestCase):
         )
 
 
+    # Verifica que jugador puede inscribirse
     def test_jugador_puede_inscribirse(
         self
     ):
@@ -583,6 +614,7 @@ class InscripcionIndividualTests(TestCase):
         )
 
 
+    # Verifica que no permite inscripcion duplicada
     def test_no_permite_inscripcion_duplicada(
         self
     ):
@@ -610,6 +642,7 @@ class InscripcionIndividualTests(TestCase):
         )
 
 
+    # Verifica que espectador no puede inscribirse
     def test_espectador_no_puede_inscribirse(
         self
     ):
@@ -635,6 +668,7 @@ class InscripcionIndividualTests(TestCase):
         )
 
 
+    # Verifica que solo inscripciones abiertas permite registro
     def test_solo_inscripciones_abiertas_permite_registro(
         self
     ):
@@ -685,6 +719,7 @@ class InscripcionIndividualTests(TestCase):
                 )
 
 
+    # Verifica que jugador puede cancelar inscripcion pendiente
     def test_jugador_puede_cancelar_inscripcion_pendiente(
         self
     ):
@@ -721,6 +756,7 @@ class InscripcionIndividualTests(TestCase):
         )
 
 
+    # Verifica que jugador puede cancelar inscripcion aprobada
     def test_jugador_puede_cancelar_inscripcion_aprobada(
         self
     ):
@@ -752,6 +788,7 @@ class InscripcionIndividualTests(TestCase):
         )
 
 
+    # Verifica que no puede cancelar si torneo esta en curso
     def test_no_puede_cancelar_si_torneo_esta_en_curso(
         self
     ):
@@ -794,8 +831,10 @@ class InscripcionIndividualTests(TestCase):
             ).exists()
         )
 
+# Prueba el proceso de inscripción en torneos por equipos
 class InscripcionEquipoTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -895,6 +934,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Inicia sesión con un miembro del equipo utilizado en las pruebas
     def iniciar_sesion_miembro1(self):
 
         return self.client.login(
@@ -903,6 +943,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Verifica que miembro puede inscribir equipo
     def test_miembro_puede_inscribir_equipo(
         self
     ):
@@ -949,6 +990,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Verifica que otro miembro no duplica inscripcion
     def test_otro_miembro_no_duplica_inscripcion(
         self
     ):
@@ -984,6 +1026,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Verifica que jugador sin equipo no puede inscribirse
     def test_jugador_sin_equipo_no_puede_inscribirse(
         self
     ):
@@ -1014,6 +1057,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Verifica que espectador no puede inscribir equipo
     def test_espectador_no_puede_inscribir_equipo(
         self
     ):
@@ -1039,6 +1083,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Verifica que miembro puede cancelar inscripcion equipo
     def test_miembro_puede_cancelar_inscripcion_equipo(
         self
     ):
@@ -1075,6 +1120,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Verifica que otro miembro ve misma inscripcion
     def test_otro_miembro_ve_misma_inscripcion(
         self
     ):
@@ -1120,6 +1166,7 @@ class InscripcionEquipoTests(TestCase):
             "aprobada",
         )
 
+    # Verifica que equipo no puede inscribirse si torneo esta en curso
     def test_equipo_no_puede_inscribirse_si_torneo_esta_en_curso(
         self
     ):
@@ -1156,6 +1203,7 @@ class InscripcionEquipoTests(TestCase):
         )
 
 
+    # Verifica que equipo no puede cancelar si torneo esta en curso
     def test_equipo_no_puede_cancelar_si_torneo_esta_en_curso(
         self
     ):
@@ -1198,8 +1246,10 @@ class InscripcionEquipoTests(TestCase):
             ).exists()
         )
 
+# Prueba la generación y el avance de brackets de eliminación simple
 class BracketEliminacionSimpleTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -1278,12 +1328,14 @@ class BracketEliminacionSimpleTests(TestCase):
         )
 
 
+    # Genera el bracket utilizado durante las pruebas
     def generar_bracket(self):
 
         generar_bracket_eliminacion_simple(
             self.bracket
         )
 
+    # Completa una serie con un resultado de dos victorias a cero
     def completar_serie_2_0(
         self,
         numero_serie,
@@ -1339,6 +1391,7 @@ class BracketEliminacionSimpleTests(TestCase):
         return ganador
 
 
+    # Verifica que bracket crea nueve partidas al mejor de 3
     def test_bracket_crea_nueve_partidas_bo3(
         self
     ):
@@ -1355,6 +1408,7 @@ class BracketEliminacionSimpleTests(TestCase):
         )
 
 
+    # Verifica que bracket crea tres series
     def test_bracket_crea_tres_series(
         self
     ):
@@ -1378,6 +1432,7 @@ class BracketEliminacionSimpleTests(TestCase):
         )
 
 
+    # Verifica que cada serie tiene tres rondas
     def test_cada_serie_tiene_tres_rondas(
         self
     ):
@@ -1409,6 +1464,7 @@ class BracketEliminacionSimpleTests(TestCase):
                 )
 
 
+    # Verifica que semifinales tienen participantes
     def test_semifinales_tienen_participantes(
         self
     ):
@@ -1443,6 +1499,7 @@ class BracketEliminacionSimpleTests(TestCase):
                 )
 
 
+    # Verifica que final inicia sin participantes
     def test_final_inicia_sin_participantes(
         self
     ):
@@ -1463,6 +1520,7 @@ class BracketEliminacionSimpleTests(TestCase):
             0,
         )
 
+    # Verifica que ganador 2-0 avanza a final
     def test_ganador_2_0_avanza_a_final(
         self
     ):
@@ -1540,6 +1598,7 @@ class BracketEliminacionSimpleTests(TestCase):
                     1,
                 )
 
+    # Verifica que serie finalizada actualiza estado participantes
     def test_serie_finalizada_actualiza_estado_participantes(
         self
     ):
@@ -1615,6 +1674,7 @@ class BracketEliminacionSimpleTests(TestCase):
             estados_perdedor,
         )
 
+    # Verifica que torneo completo determina campeon
     def test_torneo_completo_determina_campeon(
         self
     ):
@@ -1703,6 +1763,7 @@ class BracketEliminacionSimpleTests(TestCase):
             estados_campeon,
         )
 
+    # Verifica que campeon actualiza estadisticas torneo
     def test_campeon_actualiza_estadisticas_torneo(
         self
     ):
@@ -1742,8 +1803,10 @@ class BracketEliminacionSimpleTests(TestCase):
             1,
         )
 
+# Prueba los brackets de eliminación simple para equipos
 class BracketEliminacionSimpleEquipoTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.organizador = Usuario.objects.create_user(
@@ -1821,6 +1884,7 @@ class BracketEliminacionSimpleEquipoTests(TestCase):
         )
 
 
+    # Genera el bracket utilizado durante las pruebas
     def generar_bracket(self):
 
         generar_bracket_eliminacion_simple(
@@ -1828,6 +1892,7 @@ class BracketEliminacionSimpleEquipoTests(TestCase):
         )
 
 
+    # Verifica que bracket equipos crea nueve partidas
     def test_bracket_equipos_crea_nueve_partidas(
         self
     ):
@@ -1844,6 +1909,7 @@ class BracketEliminacionSimpleEquipoTests(TestCase):
         )
 
 
+    # Verifica que semifinales equipos tienen dos participantes
     def test_semifinales_equipos_tienen_dos_participantes(
         self
     ):
@@ -1878,6 +1944,7 @@ class BracketEliminacionSimpleEquipoTests(TestCase):
                 )
 
 
+    # Completa una serie con un resultado de dos victorias a cero
     def completar_serie_2_0(
         self,
         numero_serie,
@@ -1905,6 +1972,7 @@ class BracketEliminacionSimpleEquipoTests(TestCase):
         )
 
 
+    # Verifica que ganadores equipos avanzan a final
     def test_ganadores_equipos_avanzan_a_final(
         self
     ):
@@ -1934,6 +2002,7 @@ class BracketEliminacionSimpleEquipoTests(TestCase):
         )
 
 
+    # Verifica que torneo equipos completo finaliza
     def test_torneo_equipos_completo_finaliza(
         self
     ):
@@ -1984,8 +2053,10 @@ class BracketEliminacionSimpleEquipoTests(TestCase):
             1,
         )
 
+# Prueba la generación y el avance de brackets de eliminación doble
 class BracketEliminacionDobleTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -2064,6 +2135,7 @@ class BracketEliminacionDobleTests(TestCase):
         )
 
 
+    # Genera el bracket utilizado durante las pruebas
     def generar_bracket(self):
 
         generar_bracket_eliminacion_doble(
@@ -2071,6 +2143,7 @@ class BracketEliminacionDobleTests(TestCase):
         )
 
 
+    # Completa una serie con un resultado de dos victorias a cero
     def completar_serie_2_0(
         self,
         numero_serie,
@@ -2131,6 +2204,7 @@ class BracketEliminacionDobleTests(TestCase):
 
         return ganador, perdedor
 
+    # Completa una serie utilizando el participante indicado como ganador
     def completar_serie_con_ganador(
         self,
         numero_serie,
@@ -2194,6 +2268,7 @@ class BracketEliminacionDobleTests(TestCase):
 
         return perdedor
 
+    # Verifica que doble eliminacion crea 21 partidas
     def test_doble_eliminacion_crea_21_partidas(
         self
     ):
@@ -2209,6 +2284,7 @@ class BracketEliminacionDobleTests(TestCase):
             21,
         )
 
+    # Verifica que doble eliminacion crea siete series
     def test_doble_eliminacion_crea_siete_series(
         self
     ):
@@ -2239,6 +2315,7 @@ class BracketEliminacionDobleTests(TestCase):
             },
         )
 
+    # Verifica que doble eliminacion crea secciones correctas
     def test_doble_eliminacion_crea_secciones_correctas(
         self
     ):
@@ -2296,6 +2373,7 @@ class BracketEliminacionDobleTests(TestCase):
             {6, 7},
         )
 
+    # Verifica que perdedor winners baja a losers
     def test_perdedor_winners_baja_a_losers(
         self
     ):
@@ -2339,6 +2417,7 @@ class BracketEliminacionDobleTests(TestCase):
             perdedor_en_losers
         )
 
+    # Verifica que primera derrota no elimina jugador
     def test_primera_derrota_no_elimina_jugador(
         self
     ):
@@ -2379,6 +2458,7 @@ class BracketEliminacionDobleTests(TestCase):
             .exists()
         )
 
+    # Verifica que Grand Final sin reset finaliza torneo
     def test_grand_final_sin_reset_finaliza_torneo(
         self
     ):
@@ -2481,6 +2561,7 @@ class BracketEliminacionDobleTests(TestCase):
             estados_campeon,
         )
 
+    # Verifica que Grand Final reset se activa
     def test_grand_final_reset_se_activa(
         self
     ):
@@ -2562,6 +2643,7 @@ class BracketEliminacionDobleTests(TestCase):
             },
         )
 
+    # Verifica que Grand Final reset determina campeon
     def test_grand_final_reset_determina_campeon(
         self
     ):
@@ -2660,8 +2742,10 @@ class BracketEliminacionDobleTests(TestCase):
             1,
         )
 
+# Prueba los brackets de eliminación doble para equipos
 class BracketEliminacionDobleEquipoTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.organizador = Usuario.objects.create_user(
@@ -2739,6 +2823,7 @@ class BracketEliminacionDobleEquipoTests(TestCase):
         )
 
 
+    # Genera el bracket utilizado durante las pruebas
     def generar_bracket(self):
 
         generar_bracket_eliminacion_doble(
@@ -2746,6 +2831,7 @@ class BracketEliminacionDobleEquipoTests(TestCase):
         )
 
 
+    # Completa una serie con un resultado de dos victorias a cero
     def completar_serie_2_0(
         self,
         numero_serie,
@@ -2773,6 +2859,7 @@ class BracketEliminacionDobleEquipoTests(TestCase):
         )
 
 
+    # Verifica que doble equipos crea 21 partidas
     def test_doble_equipos_crea_21_partidas(
         self
     ):
@@ -2789,6 +2876,7 @@ class BracketEliminacionDobleEquipoTests(TestCase):
         )
 
 
+    # Verifica que doble equipos crea secciones
     def test_doble_equipos_crea_secciones(
         self
     ):
@@ -2822,6 +2910,7 @@ class BracketEliminacionDobleEquipoTests(TestCase):
         )
 
 
+    # Verifica que perdedor equipo baja a losers
     def test_perdedor_equipo_baja_a_losers(
         self
     ):
@@ -2882,8 +2971,10 @@ class BracketEliminacionDobleEquipoTests(TestCase):
             perdedor_baja_losers
         )
 
+# Prueba las funciones administrativas y la evaluación del módulo de inteligencia artificial
 class PrediccionIATests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.organizador = Usuario.objects.create_user(
@@ -2967,6 +3058,7 @@ class PrediccionIATests(TestCase):
         "torneos.services.predecir_con_mejor_modelo",
         return_value=None,
     )
+    # Verifica que equipos usa baseline si no hay ML
     def test_equipos_usa_baseline_si_no_hay_ml(
         self,
         mock_ml,
@@ -3010,6 +3102,7 @@ class PrediccionIATests(TestCase):
         "torneos.views.seleccionar_mejor_modelo_guardado",
         return_value=None,
     )
+    # Verifica que administrador puede acceder administracion IA
     def test_administrador_puede_acceder_administracion_ia(
         self,
         mock_selector,
@@ -3032,6 +3125,7 @@ class PrediccionIATests(TestCase):
         )
 
 
+    # Verifica que jugador no puede acceder administracion IA
     def test_jugador_no_puede_acceder_administracion_ia(
         self
     ):
@@ -3059,6 +3153,7 @@ class PrediccionIATests(TestCase):
     @patch(
         "torneos.views.entrenar_y_comparar_modelos"
     )
+    # Verifica que administrador puede entrenar modelos desde web
     def test_administrador_puede_entrenar_modelos_desde_web(
         self,
         mock_entrenar,
@@ -3183,6 +3278,7 @@ class PrediccionIATests(TestCase):
         "torneos.services.predecir_con_mejor_modelo",
         return_value=None,
     )
+    # Verifica que administrador genera prediccion desde web
     def test_administrador_genera_prediccion_desde_web(
         self,
         mock_ml,
@@ -3248,6 +3344,7 @@ class PrediccionIATests(TestCase):
             partida
         )
 
+    # Verifica que prediccion sin resultado no se evalua
     def test_prediccion_sin_resultado_no_se_evalua(
         self,
     ):
@@ -3318,6 +3415,7 @@ class PrediccionIATests(TestCase):
             [],
         )
 
+    # Verifica que prediccion con resultado acertado
     def test_prediccion_con_resultado_acertado(
         self,
     ):
@@ -3383,6 +3481,7 @@ class PrediccionIATests(TestCase):
             100.0,
         )
 
+    # Verifica que prediccion con resultado incorrecto
     def test_prediccion_con_resultado_incorrecto(
         self,
     ):
@@ -3448,6 +3547,7 @@ class PrediccionIATests(TestCase):
             0.0,
         )
 
+    # Verifica que rendimiento historico se agrupa por modelo
     def test_rendimiento_historico_se_agrupa_por_modelo(
         self,
     ):
@@ -3600,6 +3700,7 @@ class PrediccionIATests(TestCase):
             0.0,
         )
 
+    # Verifica que prediccion posterior al resultado no se evalua
     def test_prediccion_posterior_al_resultado_no_se_evalua(
         self,
     ):
@@ -3691,8 +3792,10 @@ class PrediccionIATests(TestCase):
             [],
         )
 
+# Prueba la creación y administración de torneos
 class AdministracionTorneosTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -3736,6 +3839,7 @@ class AdministracionTorneosTests(TestCase):
         )
 
 
+    # Inicia sesión con el administrador utilizado en las pruebas
     def iniciar_sesion_administrador(self):
 
         return self.client.login(
@@ -3744,6 +3848,7 @@ class AdministracionTorneosTests(TestCase):
         )
 
 
+    # Prepara los datos utilizados para crear un torneo
     def datos_torneo(
         self,
         tipo_participacion="individual",
@@ -3784,6 +3889,7 @@ class AdministracionTorneosTests(TestCase):
         }
 
 
+    # Verifica que administrador puede ver panel torneos
     def test_administrador_puede_ver_panel_torneos(
         self
     ):
@@ -3802,6 +3908,7 @@ class AdministracionTorneosTests(TestCase):
         )
 
 
+    # Verifica que jugador no puede ver panel torneos
     def test_jugador_no_puede_ver_panel_torneos(
         self
     ):
@@ -3823,6 +3930,7 @@ class AdministracionTorneosTests(TestCase):
         )
 
 
+    # Verifica que administrador crea torneo individual
     def test_administrador_crea_torneo_individual(
         self
     ):
@@ -3866,6 +3974,7 @@ class AdministracionTorneosTests(TestCase):
         )
 
 
+    # Verifica que administrador crea torneo equipos
     def test_administrador_crea_torneo_equipos(
         self
     ):
@@ -3908,6 +4017,7 @@ class AdministracionTorneosTests(TestCase):
         )
 
 
+    # Verifica que torneo equipos requiere maximo jugadores
     def test_torneo_equipos_requiere_maximo_jugadores(
         self
     ):
@@ -3941,10 +4051,12 @@ class AdministracionTorneosTests(TestCase):
             response.context["form"].errors,
         )
 
+# Prueba el flujo administrativo de inscripciones e inicio de torneos
 class FlujoAdministrativoTorneosTests(
     TestCase
 ):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -4013,6 +4125,7 @@ class FlujoAdministrativoTorneosTests(
             )
 
 
+    # Inicia sesión con el administrador utilizado en las pruebas
     def iniciar_sesion_administrador(self):
 
         return self.client.login(
@@ -4021,6 +4134,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Cambia el torneo al estado de inscripciones abiertas para las pruebas
     def abrir_inscripciones_directamente(
         self
     ):
@@ -4034,6 +4148,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Crea una inscripción utilizada durante las pruebas
     def crear_inscripcion(
         self,
         jugador,
@@ -4047,6 +4162,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Verifica que administrador abre inscripciones
     def test_administrador_abre_inscripciones(
         self
     ):
@@ -4078,6 +4194,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Verifica que administrador aprueba inscripcion
     def test_administrador_aprueba_inscripcion(
         self
     ):
@@ -4118,6 +4235,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Verifica que administrador rechaza inscripcion
     def test_administrador_rechaza_inscripcion(
         self
     ):
@@ -4158,6 +4276,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Verifica que no inicia con inscripciones pendientes
     def test_no_inicia_con_inscripciones_pendientes(
         self
     ):
@@ -4202,6 +4321,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Verifica que no inicia con menos de cuatro aprobados
     def test_no_inicia_con_menos_de_cuatro_aprobados(
         self
     ):
@@ -4241,6 +4361,7 @@ class FlujoAdministrativoTorneosTests(
         )
 
 
+    # Verifica que inicia con cuatro aprobados
     def test_inicia_con_cuatro_aprobados(
         self
     ):
@@ -4279,10 +4400,12 @@ class FlujoAdministrativoTorneosTests(
             "en_curso",
         )
 
+# Prueba la generación de brackets desde la interfaz administrativa
 class GeneracionBracketAdministracionTests(
     TestCase
 ):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -4362,6 +4485,7 @@ class GeneracionBracketAdministracionTests(
             )
 
 
+    # Inicia sesión con el administrador utilizado en las pruebas
     def iniciar_sesion_administrador(self):
 
         return self.client.login(
@@ -4370,6 +4494,7 @@ class GeneracionBracketAdministracionTests(
         )
 
 
+    # Construye la dirección utilizada para generar el bracket
     def url_generar_bracket(self):
 
         return reverse(
@@ -4382,6 +4507,7 @@ class GeneracionBracketAdministracionTests(
         )
 
 
+    # Verifica que administrador puede ver generador
     def test_administrador_puede_ver_generador(
         self
     ):
@@ -4398,6 +4524,7 @@ class GeneracionBracketAdministracionTests(
         )
 
 
+    # Verifica que no genera bracket si torneo no esta en curso
     def test_no_genera_bracket_si_torneo_no_esta_en_curso(
         self
     ):
@@ -4432,6 +4559,7 @@ class GeneracionBracketAdministracionTests(
         )
 
 
+    # Verifica que genera eliminacion simple al mejor de 3 desde web
     def test_genera_eliminacion_simple_bo3_desde_web(
         self
     ):
@@ -4473,6 +4601,7 @@ class GeneracionBracketAdministracionTests(
         )
 
 
+    # Verifica que no permite generar bracket duplicado
     def test_no_permite_generar_bracket_duplicado(
         self
     ):
@@ -4513,6 +4642,7 @@ class GeneracionBracketAdministracionTests(
         )
 
 
+    # Verifica que genera eliminacion doble al mejor de 3 desde web
     def test_genera_eliminacion_doble_bo3_desde_web(
         self
     ):
@@ -4553,10 +4683,12 @@ class GeneracionBracketAdministracionTests(
             21,
         )
 
+# Prueba el registro de resultados individuales desde la administración
 class RegistroResultadosAdministracionTests(
     TestCase
 ):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.rol_jugador = Rol.objects.create(
@@ -4646,6 +4778,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Inicia sesión con el administrador utilizado en las pruebas
     def iniciar_sesion_administrador(self):
 
         return self.client.login(
@@ -4654,6 +4787,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Obtiene las partidas que pertenecen a una misma serie
     def obtener_juegos_serie(
         self,
         numero_serie,
@@ -4669,6 +4803,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Registra un resultado desde la interfaz administrativa
     def registrar_resultado(
         self,
         partida,
@@ -4700,6 +4835,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Verifica que no permite juego dos antes del uno
     def test_no_permite_juego_dos_antes_del_uno(
         self
     ):
@@ -4728,6 +4864,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Verifica que registra primer juego desde web
     def test_registra_primer_juego_desde_web(
         self
     ):
@@ -4764,6 +4901,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Verifica que serie 2-0 cancela tercer juego
     def test_serie_2_0_cancela_tercer_juego(
         self
     ):
@@ -4814,6 +4952,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Verifica que serie 1-1 permite tercer juego
     def test_serie_1_1_permite_tercer_juego(
         self
     ):
@@ -4874,6 +5013,7 @@ class RegistroResultadosAdministracionTests(
         )
 
 
+    # Verifica que torneo completo desde web finaliza
     def test_torneo_completo_desde_web_finaliza(
         self
     ):
@@ -5038,10 +5178,12 @@ class RegistroResultadosAdministracionTests(
             campeon_esperado.alias,
         )
 
+# Prueba el registro de resultados por equipos desde la administración
 class RegistroResultadosEquiposAdministracionTests(
     TestCase
 ):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.administrador = (
@@ -5130,6 +5272,7 @@ class RegistroResultadosEquiposAdministracionTests(
         )
 
 
+    # Inicia sesión con el administrador utilizado en las pruebas
     def iniciar_sesion_administrador(self):
 
         return self.client.login(
@@ -5138,6 +5281,7 @@ class RegistroResultadosEquiposAdministracionTests(
         )
 
 
+    # Obtiene las partidas que pertenecen a una misma serie
     def obtener_juegos_serie(
         self,
         numero_serie,
@@ -5153,6 +5297,7 @@ class RegistroResultadosEquiposAdministracionTests(
         )
 
 
+    # Registra un resultado desde la interfaz administrativa
     def registrar_resultado(
         self,
         partida,
@@ -5184,6 +5329,7 @@ class RegistroResultadosEquiposAdministracionTests(
         )
 
 
+    # Verifica que registra resultado equipo desde web
     def test_registra_resultado_equipo_desde_web(
         self
     ):
@@ -5220,6 +5366,7 @@ class RegistroResultadosEquiposAdministracionTests(
         )
 
 
+    # Verifica que serie equipos 2-0 cancela tercer juego
     def test_serie_equipos_2_0_cancela_tercer_juego(
         self
     ):
@@ -5270,6 +5417,7 @@ class RegistroResultadosEquiposAdministracionTests(
         )
 
 
+    # Verifica que torneo equipos completo desde web finaliza
     def test_torneo_equipos_completo_desde_web_finaliza(
         self
     ):
@@ -5416,8 +5564,10 @@ class RegistroResultadosEquiposAdministracionTests(
             campeon_esperado.nombre,
         )
 
+# Prueba la integración final de las predicciones de inteligencia artificial
 class PrediccionIAFinalTests(TestCase):
 
+    # Crea los datos necesarios antes de ejecutar cada prueba
     def setUp(self):
 
         self.administrador = (
@@ -5502,6 +5652,7 @@ class PrediccionIAFinalTests(TestCase):
         )
 
 
+    # Obtiene la primera partida disponible para las pruebas
     def obtener_primera_partida(self):
 
         return (
@@ -5525,6 +5676,7 @@ class PrediccionIAFinalTests(TestCase):
             ),
         },
     )
+    # Verifica que usa prediccion ML si modelo disponible
     def test_usa_prediccion_ml_si_modelo_disponible(
         self,
         mock_ml,
@@ -5576,6 +5728,7 @@ class PrediccionIAFinalTests(TestCase):
         )
 
 
+    # Verifica que no genera prediccion si partida ya tiene resultado
     def test_no_genera_prediccion_si_partida_ya_tiene_resultado(
         self
     ):
@@ -5635,6 +5788,7 @@ class PrediccionIAFinalTests(TestCase):
             ),
         },
     )
+    # Verifica que prediccion ML individual desde web
     def test_prediccion_ml_individual_desde_web(
         self,
         mock_ml,

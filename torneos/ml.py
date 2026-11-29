@@ -3,9 +3,11 @@ import pandas as pd
 
 from django.conf import settings
 
+# Importa los modelos de aprendizaje automático
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 
+# Importa las métricas utilizadas para evaluar los modelos
 from sklearn.metrics import (
     accuracy_score,
     brier_score_loss,
@@ -16,31 +18,39 @@ from sklearn.metrics import (
     recall_score,
 )
 
+# Importa herramientas para preparar los modelos
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+# Importa el modelo de estadísticas
 from usuarios.models import Estadistica
 
+# Importa los modelos relacionados con partidas y resultados
 from .models import (
     Resultado,
     ParticipacionPartida,
     ParticipacionEquipoPartida,
 )
 
+# Define la cantidad mínima de muestras para entrenar modelos
 MINIMO_MUESTRAS = 30
 
+# Define el nombre del modelo Random Forest para jugadores
 NOMBRE_MODELO_RF_JUGADOR = (
     "Random_Forest_Jugador_v1"
 )
 
+# Define el nombre del modelo Random Forest para equipos
 NOMBRE_MODELO_RF_EQUIPO = (
     "Random_Forest_Equipo_v1"
 )
 
+# Define la carpeta donde se almacenan los modelos entrenados
 DIRECTORIO_MODELOS = (
     settings.BASE_DIR / "ml_models"
 )
 
+# Define las variables utilizadas por los modelos
 COLUMNAS_MODELO = [
     "diferencia_tasa",
     "diferencia_experiencia",
@@ -49,6 +59,7 @@ COLUMNAS_MODELO = [
 ]
 
 
+# Crea un historial inicial para cada participante
 def crear_historial_vacio():
     return {
         "victorias": 0,
@@ -57,6 +68,7 @@ def crear_historial_vacio():
     }
 
 
+# Calcula la tasa histórica de victorias
 def calcular_tasa_historica(historial):
 
     victorias = historial["victorias"]
@@ -68,10 +80,12 @@ def calcular_tasa_historica(historial):
     ) * 100
 
 
+# Construye el conjunto de datos histórico
 def construir_dataset_historico(
     tipo_participacion
 ):
 
+    # Valida el tipo de participación
     if tipo_participacion not in (
         "individual",
         "equipos",
@@ -81,6 +95,7 @@ def construir_dataset_historico(
             "'individual' o 'equipos'."
         )
 
+    # Obtiene todos los resultados registrados
     resultados = list(
         Resultado.objects
         .select_related(
@@ -89,6 +104,7 @@ def construir_dataset_historico(
         .all()
     )
 
+    # Organiza los resultados en orden cronológico
     resultados.sort(
         key=lambda resultado: (
             resultado.partida.fecha_hora
@@ -97,20 +113,26 @@ def construir_dataset_historico(
         )
     )
 
+    # Almacena el historial de cada participante
     historiales = {}
+
+    # Almacena las filas utilizadas para el conjunto de datos
     filas = []
 
+    # Recorre los resultados históricos
     for resultado in resultados:
 
         partida = resultado.partida
         torneo = partida.bracket.torneo
 
+        # Ignora resultados de otro tipo de participación
         if (
             torneo.tipo_participacion
             != tipo_participacion
         ):
             continue
 
+        # Obtiene los jugadores de una partida individual
         if tipo_participacion == "individual":
 
             participaciones = list(
@@ -119,6 +141,7 @@ def construir_dataset_historico(
                 .order_by("posicion")
             )
 
+        # Obtiene los equipos de una partida por equipos
         else:
 
             participaciones = list(
@@ -127,9 +150,11 @@ def construir_dataset_historico(
                 .order_by("posicion")
             )
 
+        # Verifica que existan dos participantes
         if len(participaciones) != 2:
             continue
 
+        # Obtiene el primer participante
         participante1 = next(
             (
                 participacion
@@ -139,6 +164,7 @@ def construir_dataset_historico(
             None,
         )
 
+        # Obtiene el segundo participante
         participante2 = next(
             (
                 participacion
@@ -148,27 +174,32 @@ def construir_dataset_historico(
             None,
         )
 
+        # Ignora partidas con participantes incompletos
         if (
             participante1 is None
             or participante2 is None
         ):
             continue
 
+        # Obtiene los identificadores de los jugadores
         if tipo_participacion == "individual":
 
             id1 = participante1.jugador_id
             id2 = participante2.jugador_id
 
+        # Obtiene los identificadores de los equipos
         else:
 
             id1 = participante1.equipo_id
             id2 = participante2.equipo_id
 
+        # Inicializa el historial del primer participante
         if id1 not in historiales:
             historiales[id1] = (
                 crear_historial_vacio()
             )
 
+        # Inicializa el historial del segundo participante
         if id2 not in historiales:
             historiales[id2] = (
                 crear_historial_vacio()
@@ -177,14 +208,17 @@ def construir_dataset_historico(
         historial1 = historiales[id1]
         historial2 = historiales[id2]
 
+        # Calcula la tasa histórica del primer participante
         tasa1 = calcular_tasa_historica(
             historial1
         )
 
+        # Calcula la tasa histórica del segundo participante
         tasa2 = calcular_tasa_historica(
             historial2
         )
 
+        # Construye una fila con los datos previos al enfrentamiento
         fila = {
             "resultado_id": (
                 resultado.id_resultado_pk
@@ -241,6 +275,7 @@ def construir_dataset_historico(
                 - historial2["derrotas"]
             ),
 
+            # Indica si ganó el primer participante
             "gano_participante1": (
                 1
                 if (
@@ -251,13 +286,14 @@ def construir_dataset_historico(
             ),
         }
 
+        # Añade la fila al conjunto de datos
         filas.append(fila)
 
-        # Actualizamos el historial solamente
-        # DESPUÉS de crear la fila.
+        # Actualiza el historial después de crear la fila
         historial1["partidas"] += 1
         historial2["partidas"] += 1
 
+        # Actualiza victorias y derrotas según el resultado
         if (
             resultado.marcador_participante1
             > resultado.marcador_participante2
@@ -271,36 +307,47 @@ def construir_dataset_historico(
             historial2["victorias"] += 1
             historial1["derrotas"] += 1
 
+    # Convierte los datos históricos en un DataFrame
     return pd.DataFrame(filas)
 
+
+# Prepara las variables utilizadas para entrenar los modelos
 def preparar_datos_modelo(df):
 
+    # Crea una copia de los datos
     datos = df.copy()
 
+    # Calcula la diferencia de victorias
     datos["diferencia_victorias"] = (
         datos["victorias_previas_p1"]
         - datos["victorias_previas_p2"]
     )
 
+    # Calcula la diferencia de derrotas
     datos["diferencia_derrotas"] = (
         datos["derrotas_previas_p1"]
         - datos["derrotas_previas_p2"]
     )
 
+    # Define las variables de entrada
     X = datos[COLUMNAS_MODELO]
 
+    # Define la variable que se desea predecir
     y = datos[
         "gano_participante1"
     ]
 
     return X, y
 
+
+# Calcula las métricas utilizadas para evaluar un modelo
 def calcular_metricas_modelo(
     y_real,
     y_predicha,
     probabilidades,
 ):
 
+    # Prepara las probabilidades para ambas clases
     probabilidades_dos_clases = [
         [
             1 - probabilidad,
@@ -309,13 +356,14 @@ def calcular_metricas_modelo(
         for probabilidad in probabilidades
     ]
 
-
+    # Calcula la matriz de confusión
     matriz = confusion_matrix(
         y_real,
         y_predicha,
         labels=[0, 1],
     )
 
+    # Obtiene los valores de la matriz de confusión
     verdaderos_negativos = int(
         matriz[0][0]
     )
@@ -332,7 +380,7 @@ def calcular_metricas_modelo(
         matriz[1][1]
     )
 
-
+    # Devuelve las métricas de evaluación
     return {
         "exactitud": float(
             accuracy_score(
@@ -397,7 +445,9 @@ def calcular_metricas_modelo(
     }
 
 
+# Crea el modelo Random Forest utilizado por el sistema
 def crear_modelo_random_forest():
+
     return RandomForestClassifier(
         n_estimators=200,
         max_depth=6,
@@ -407,10 +457,13 @@ def crear_modelo_random_forest():
         n_jobs=-1,
     )
 
+
+# Calcula la probabilidad utilizando el baseline estadístico
 def calcular_probabilidad_baseline_fila(
     fila
 ):
 
+    # Obtiene las victorias históricas de ambos participantes
     victorias1 = float(
         fila["victorias_previas_p1"]
     )
@@ -419,6 +472,7 @@ def calcular_probabilidad_baseline_fila(
         fila["victorias_previas_p2"]
     )
 
+    # Obtiene las partidas históricas de ambos participantes
     partidas1 = float(
         fila["partidas_previas_p1"]
     )
@@ -427,38 +481,42 @@ def calcular_probabilidad_baseline_fila(
         fila["partidas_previas_p2"]
     )
 
-
+    # Calcula la tasa del primer participante
     tasa1 = (
         (victorias1 + 1)
         / (partidas1 + 2)
     )
 
+    # Calcula la tasa del segundo participante
     tasa2 = (
         (victorias2 + 1)
         / (partidas2 + 2)
     )
 
-
     suma_tasas = tasa1 + tasa2
 
+    # Devuelve una probabilidad neutral si no existen datos suficientes
     if suma_tasas <= 0:
         return 0.5
 
-
+    # Calcula la probabilidad relativa del primer participante
     return (
         tasa1
         / suma_tasas
     )
 
+# Entrena y compara los métodos predictivos disponibles
 def entrenar_y_comparar_modelos(
     tipo_participacion,
     minimo_muestras=MINIMO_MUESTRAS,
 ):
 
+    # Construye el conjunto de datos histórico
     df = construir_dataset_historico(
         tipo_participacion
     )
 
+    # Verifica que existan suficientes muestras para entrenar
     if len(df) < minimo_muestras:
         return {
             "estado": "datos_insuficientes",
@@ -467,14 +525,17 @@ def entrenar_y_comparar_modelos(
             "minimo": minimo_muestras,
         }
 
+    # Define las variables de entrada del modelo
     X = df[
         COLUMNAS_MODELO
     ]
 
+    # Define la variable que se desea predecir
     y = df[
         "gano_participante1"
     ]
 
+    # Divide cronológicamente los datos en 80% entrenamiento y 20% prueba
     corte = int(
         len(df) * 0.80
     )
@@ -489,6 +550,7 @@ def entrenar_y_comparar_modelos(
         corte:
     ]
 
+    # Cuenta las clases presentes en el conjunto de prueba
     cantidad_clase_0_prueba = int(
         (y_prueba == 0).sum()
     )
@@ -497,6 +559,7 @@ def entrenar_y_comparar_modelos(
         (y_prueba == 1).sum()
     )
 
+    # Verifica que entrenamiento y prueba contengan las clases necesarias
     if (
         y_entrenamiento.nunique() < 2
         or y_prueba.nunique() < 2
@@ -513,6 +576,7 @@ def entrenar_y_comparar_modelos(
             ),
         }
 
+    # Calcula las probabilidades del baseline estadístico
     prob_baseline = [
         calcular_probabilidad_baseline_fila(
             fila
@@ -522,6 +586,7 @@ def entrenar_y_comparar_modelos(
     ]
 
 
+    # Convierte las probabilidades del baseline en clases predichas
     pred_baseline = [
         1
         if probabilidad >= 0.5
@@ -531,6 +596,7 @@ def entrenar_y_comparar_modelos(
     ]
 
 
+    # Evalúa el desempeño del baseline estadístico
     metricas_baseline = (
         calcular_metricas_modelo(
             y_prueba,
@@ -539,6 +605,7 @@ def entrenar_y_comparar_modelos(
         )
     )
 
+    # Configura el modelo de Regresión Logística
     modelo_logistico = Pipeline(
         [
             (
@@ -555,11 +622,13 @@ def entrenar_y_comparar_modelos(
         ]
     )
 
+    # Entrena el modelo de Regresión Logística
     modelo_logistico.fit(
         X_entrenamiento,
         y_entrenamiento,
     )
 
+    # Genera predicciones con Regresión Logística
     pred_logistica = (
         modelo_logistico.predict(
             X_prueba
@@ -572,6 +641,7 @@ def entrenar_y_comparar_modelos(
         )[:, 1]
     )
 
+    # Calcula las métricas de Regresión Logística
     metricas_logistica = (
         calcular_metricas_modelo(
             y_prueba,
@@ -581,15 +651,18 @@ def entrenar_y_comparar_modelos(
     )
 
 
+    # Crea el modelo Random Forest
     modelo_random_forest = (
         crear_modelo_random_forest()
     )
 
+    # Entrena el modelo Random Forest
     modelo_random_forest.fit(
         X_entrenamiento,
         y_entrenamiento,
     )
 
+    # Genera predicciones con Random Forest
     pred_random_forest = (
         modelo_random_forest.predict(
             X_prueba
@@ -602,6 +675,7 @@ def entrenar_y_comparar_modelos(
         )[:, 1]
     )
 
+    # Calcula las métricas de Random Forest
     metricas_random_forest = (
         calcular_metricas_modelo(
             y_prueba,
@@ -611,6 +685,7 @@ def entrenar_y_comparar_modelos(
     )
 
 
+    # Define los nombres de los modelos según el tipo de participación
     if tipo_participacion == "individual":
 
         nombre_logistico = (
@@ -632,11 +707,13 @@ def entrenar_y_comparar_modelos(
         )
 
 
+    # Crea el directorio de modelos si no existe
     DIRECTORIO_MODELOS.mkdir(
         parents=True,
         exist_ok=True,
     )
 
+    # Define las rutas donde se guardarán los modelos
     ruta_logistico = (
         DIRECTORIO_MODELOS
         / f"{nombre_logistico}.joblib"
@@ -648,6 +725,7 @@ def entrenar_y_comparar_modelos(
     )
 
 
+    # Prepara la información que se guardará con cada modelo
     paquete_logistico = {
         "modelo": modelo_logistico,
         "tipo": tipo_participacion,
@@ -697,6 +775,7 @@ def entrenar_y_comparar_modelos(
     }
 
 
+    # Guarda los modelos entrenados en archivos Joblib
     joblib.dump(
         paquete_logistico,
         ruta_logistico,
@@ -753,10 +832,12 @@ def entrenar_y_comparar_modelos(
         },
     }
 
+# Selecciona el mejor método según las métricas obtenidas
 def seleccionar_mejor_modelo(
     resultado_comparacion
 ):
 
+    # Verifica que exista un resultado de comparación válido
     if not resultado_comparacion:
         return None
 
@@ -770,9 +851,11 @@ def seleccionar_mejor_modelo(
         return None
 
 
+    # Prepara la lista de métodos candidatos
     candidatos = []
 
 
+    # Define los métodos que participarán en la comparación
     configuracion_candidatos = [
         (
             "baseline_estadistico",
@@ -789,6 +872,7 @@ def seleccionar_mejor_modelo(
     ]
 
 
+    # Recorre y normaliza los candidatos disponibles
     for (
         clave,
         es_baseline,
@@ -825,10 +909,12 @@ def seleccionar_mejor_modelo(
         )
 
 
+    # Verifica que exista al menos un candidato válido
     if not candidatos:
         return None
 
 
+    # Selecciona el método con menor Brier, menor Log Loss y mayor exactitud
     mejor = min(
         candidatos,
         key=lambda candidato: (
@@ -847,10 +933,12 @@ def seleccionar_mejor_modelo(
 
     return mejor
 
+# Selecciona el mejor modelo disponible entre los archivos guardados
 def seleccionar_mejor_modelo_guardado(
     tipo_participacion
 ):
 
+    # Determina los modelos correspondientes al tipo de participación
     if tipo_participacion == "individual":
 
         nombres_modelos = [
@@ -873,11 +961,13 @@ def seleccionar_mejor_modelo_guardado(
         )
 
 
+    # Prepara la lista de modelos candidatos
     candidatos_ml = []
 
     candidato_baseline = None
 
 
+    # Revisa los modelos guardados en el directorio
     for nombre_modelo in nombres_modelos:
 
         ruta = (
@@ -885,10 +975,12 @@ def seleccionar_mejor_modelo_guardado(
             / f"{nombre_modelo}.joblib"
         )
 
+        # Ignora modelos que todavía no hayan sido guardados
         if not ruta.exists():
             continue
 
 
+        # Carga el paquete del modelo entrenado
         paquete = joblib.load(
             ruta
         )
@@ -911,12 +1003,14 @@ def seleccionar_mejor_modelo_guardado(
             )
         )
 
+        # Calcula la cantidad total de muestras utilizadas
         muestras_totales = (
             muestras_entrenamiento
             + muestras_prueba
         )
 
 
+        # Descarta modelos sin métricas válidas
         if metricas is None:
             continue
 
@@ -927,6 +1021,7 @@ def seleccionar_mejor_modelo_guardado(
             continue
 
 
+        # Añade el modelo de aprendizaje automático como candidato
         candidato_ml = dict(
             paquete
         )
@@ -940,6 +1035,7 @@ def seleccionar_mejor_modelo_guardado(
         )
 
 
+        # Recupera las métricas del baseline guardadas
         if candidato_baseline is None:
 
             metricas_baseline = (
@@ -983,6 +1079,7 @@ def seleccionar_mejor_modelo_guardado(
                 }
 
 
+    # Combina los modelos de ML con el baseline estadístico
     candidatos = list(
         candidatos_ml
     )
@@ -994,10 +1091,12 @@ def seleccionar_mejor_modelo_guardado(
         )
 
 
+    # Verifica que exista al menos un candidato disponible
     if not candidatos:
         return None
 
 
+    # Selecciona el candidato con mejores métricas de probabilidad
     mejor = min(
         candidatos,
         key=lambda candidato: (
@@ -1016,25 +1115,30 @@ def seleccionar_mejor_modelo_guardado(
 
     return mejor
 
+# Genera una predicción utilizando el mejor modelo disponible
 def predecir_con_mejor_modelo(
     partida
 ):
 
+    # Obtiene el tipo de participación de la partida
     tipo_participacion = (
         partida.bracket.torneo
         .tipo_participacion
     )
 
+    # Obtiene el mejor modelo guardado disponible
     paquete = (
         seleccionar_mejor_modelo_guardado(
             tipo_participacion
         )
     )
 
+    # Finaliza si no existe un modelo disponible
     if paquete is None:
         return None
 
 
+    # Delega al baseline cuando fue seleccionado como mejor método
     if paquete.get(
         "es_baseline",
         False,
@@ -1042,6 +1146,7 @@ def predecir_con_mejor_modelo(
         return None
 
 
+    # Construye las características actuales de la partida
     caracteristicas = (
         construir_caracteristicas_actuales(
             partida
@@ -1052,10 +1157,12 @@ def predecir_con_mejor_modelo(
         return None
 
 
+    # Obtiene el modelo entrenado
     modelo = paquete[
         "modelo"
     ]
 
+    # Calcula las probabilidades para ambos participantes
     probabilidades = (
         modelo.predict_proba(
             caracteristicas
@@ -1063,6 +1170,7 @@ def predecir_con_mejor_modelo(
     )
 
 
+    # Identifica el orden de las clases del modelo
     clases = list(
         modelo.classes_
     )
@@ -1071,6 +1179,7 @@ def predecir_con_mejor_modelo(
         clases.index(1)
     )
 
+    # Convierte las probabilidades a porcentajes
     probabilidad1 = round(
         float(
             probabilidades[
@@ -1086,6 +1195,7 @@ def predecir_con_mejor_modelo(
     )
 
 
+    # Devuelve las probabilidades y el modelo utilizado
     return {
         "probabilidad_participante1": (
             probabilidad1
@@ -1098,11 +1208,13 @@ def predecir_con_mejor_modelo(
         ],
     }
 
+# Entrena y guarda un modelo de Regresión Logística
 def entrenar_modelo_logistico(
     tipo_participacion,
     minimo_muestras=MINIMO_MUESTRAS
 ):
 
+    # Valida el tipo de participación
     if tipo_participacion not in (
         "individual",
         "equipos",
@@ -1112,14 +1224,18 @@ def entrenar_modelo_logistico(
             "'individual' o 'equipos'."
         )
 
+    # Construye el conjunto de datos para el entrenamiento
     df = construir_dataset_historico(
         tipo_participacion
     )
 
+    # Calcula la cantidad total de muestras disponibles
     cantidad_muestras = len(df)
 
+    # Detiene el entrenamiento si no existen suficientes muestras
     if cantidad_muestras < minimo_muestras:
 
+        # Devuelve un resumen del entrenamiento
         return {
             "estado": "datos_insuficientes",
             "tipo": tipo_participacion,
@@ -1128,6 +1244,7 @@ def entrenar_modelo_logistico(
             "modelo_guardado": False,
         }
 
+    # Verifica que el conjunto de datos contenga ambas clases
     if (
         df["gano_participante1"]
         .nunique()
@@ -1141,10 +1258,12 @@ def entrenar_modelo_logistico(
             "modelo_guardado": False,
         }
 
+    # Prepara las variables de entrada y salida
     X, y = preparar_datos_modelo(
         df
     )
 
+    # Divide cronológicamente los datos en entrenamiento y prueba
     indice_corte = int(
         len(df) * 0.80
     )
@@ -1165,6 +1284,7 @@ def entrenar_modelo_logistico(
         y.iloc[indice_corte:]
     )
 
+    # Verifica que el conjunto de entrenamiento contenga ambas clases
     if y_entrenamiento.nunique() < 2:
 
         return {
@@ -1176,6 +1296,7 @@ def entrenar_modelo_logistico(
             "modelo_guardado": False,
         }
 
+    # Configura el pipeline de Regresión Logística
     modelo = Pipeline(
         [
             (
@@ -1192,15 +1313,18 @@ def entrenar_modelo_logistico(
         ]
     )
 
+    # Entrena el modelo con los datos históricos
     modelo.fit(
         X_entrenamiento,
         y_entrenamiento
     )
 
+    # Genera predicciones sobre el conjunto de prueba
     predicciones = modelo.predict(
         X_prueba
     )
 
+    # Calcula la exactitud obtenida en la prueba
     exactitud = accuracy_score(
         y_prueba,
         predicciones
@@ -1219,16 +1343,19 @@ def entrenar_modelo_logistico(
             "Regresion_Logistica_Equipo_v1"
         )
 
+    # Crea el directorio de modelos si no existe
     DIRECTORIO_MODELOS.mkdir(
         parents=True,
         exist_ok=True
     )
 
+    # Define la ruta donde se guardará el modelo
     ruta_modelo = (
         DIRECTORIO_MODELOS
         / f"{nombre_modelo}.joblib"
     )
 
+    # Prepara el modelo y sus metadatos para guardarlos
     paquete_modelo = {
         "modelo": modelo,
         "nombre": nombre_modelo,
@@ -1250,6 +1377,7 @@ def entrenar_modelo_logistico(
         ),
     }
 
+    # Guarda el modelo entrenado
     joblib.dump(
         paquete_modelo,
         ruta_modelo
@@ -1276,11 +1404,14 @@ def entrenar_modelo_logistico(
         "modelo_guardado": True,
     }
 
+# Obtiene el nombre del modelo según el tipo de participación
 def obtener_nombre_modelo(tipo_participacion):
 
+    # Devuelve el nombre correspondiente a jugadores
     if tipo_participacion == "individual":
         return "Regresion_Logistica_Jugador_v1"
 
+    # Devuelve el nombre correspondiente a equipos
     if tipo_participacion == "equipos":
         return "Regresion_Logistica_Equipo_v1"
 
@@ -1289,59 +1420,74 @@ def obtener_nombre_modelo(tipo_participacion):
     )
 
 
+# Obtiene la ruta donde se almacena el modelo entrenado
 def obtener_ruta_modelo(tipo_participacion):
 
+    # Obtiene el nombre del modelo correspondiente
     nombre_modelo = obtener_nombre_modelo(
         tipo_participacion
     )
 
+    # Construye la ruta del archivo del modelo
     return (
         DIRECTORIO_MODELOS
         / f"{nombre_modelo}.joblib"
     )
 
 
+# Carga el modelo de Regresión Logística guardado
 def cargar_modelo_logistico(
     tipo_participacion
 ):
 
+    # Obtiene la ruta del modelo guardado
     ruta_modelo = obtener_ruta_modelo(
         tipo_participacion
     )
 
+    # Comprueba si el archivo del modelo existe
     if not ruta_modelo.exists():
         return None
 
+    # Carga el modelo guardado desde el archivo
     return joblib.load(
         ruta_modelo
     )
 
+# Calcula la tasa de victorias actual de un participante
 def calcular_tasa_actual(
     estadistica
 ):
 
+    # Devuelve una tasa neutral cuando no existen estadísticas
     if estadistica is None:
         return 50.0
 
+    # Obtiene las victorias acumuladas
     victorias = (
         estadistica.victorias
     )
 
+    # Obtiene las partidas disputadas
     partidas = (
         estadistica.partidas_jugadas
     )
 
+    # Calcula la tasa suavizada de victorias
     return (
         (victorias + 1)
         / (partidas + 2)
     ) * 100
 
+# Construye las características actuales de una partida
 def construir_caracteristicas_actuales(
     partida
 ):
 
+    # Obtiene el torneo relacionado con la partida
     torneo = partida.bracket.torneo
 
+    # Obtiene los participantes según el tipo de torneo
     if torneo.tipo_participacion == "individual":
 
         participaciones = list(
@@ -1360,12 +1506,14 @@ def construir_caracteristicas_actuales(
             .order_by("posicion")
         )
 
+    # Verifica que la partida tenga exactamente dos participantes
     if len(participaciones) != 2:
         raise ValueError(
             "La partida debe tener exactamente "
             "dos participantes."
         )
 
+    # Identifica al primer participante
     participante1 = next(
         (
             p
@@ -1375,6 +1523,7 @@ def construir_caracteristicas_actuales(
         None,
     )
 
+    # Identifica al segundo participante
     participante2 = next(
         (
             p
@@ -1384,6 +1533,7 @@ def construir_caracteristicas_actuales(
         None,
     )
 
+    # Verifica que ambos participantes estén disponibles
     if (
         participante1 is None
         or participante2 is None
@@ -1429,6 +1579,7 @@ def construir_caracteristicas_actuales(
             .first()
         )
 
+    # Obtiene victorias, derrotas y experiencia acumulada
     victorias1 = (
         estadistica1.victorias
         if estadistica1
@@ -1465,6 +1616,7 @@ def construir_caracteristicas_actuales(
         else 0
     )
 
+    # Calcula las tasas actuales de victoria
     tasa1 = calcular_tasa_actual(
         estadistica1
     )
@@ -1473,6 +1625,7 @@ def construir_caracteristicas_actuales(
         estadistica2
     )
 
+    # Construye las diferencias utilizadas como variables del modelo
     fila = {
         "diferencia_tasa": (
             tasa1 - tasa2
@@ -1491,37 +1644,46 @@ def construir_caracteristicas_actuales(
         ),
     }
 
+    # Devuelve las características en el formato esperado por el modelo
     return pd.DataFrame(
         [fila],
         columns=COLUMNAS_MODELO
     )
 
+# Genera una predicción utilizando Regresión Logística
 def predecir_con_modelo_logistico(
     partida
 ):
 
+    # Obtiene el tipo de participación de la partida
     tipo_participacion = (
         partida.bracket.torneo
         .tipo_participacion
     )
 
+    # Carga el modelo correspondiente al tipo de participación
     paquete = cargar_modelo_logistico(
         tipo_participacion
     )
 
+    # Finaliza si todavía no existe un modelo entrenado
     if paquete is None:
         return None
 
+    # Obtiene el modelo entrenado del paquete
     modelo = paquete["modelo"]
 
+    # Construye las variables actuales de la partida
     X = construir_caracteristicas_actuales(
         partida
     )
 
+    # Calcula las probabilidades para ambos participantes
     probabilidades = modelo.predict_proba(
         X
     )[0]
 
+    # Obtiene el clasificador para identificar el orden de las clases
     clasificador = (
         modelo.named_steps[
             "clasificador"
@@ -1532,10 +1694,12 @@ def predecir_con_modelo_logistico(
         clasificador.classes_
     )
 
+    # Identifica la clase asociada con la victoria del participante 1
     indice_participante1 = (
         clases.index(1)
     )
 
+    # Convierte las probabilidades a porcentajes
     probabilidad1 = (
         probabilidades[
             indice_participante1
@@ -1547,6 +1711,7 @@ def predecir_con_modelo_logistico(
         100 - probabilidad1
     )
 
+    # Devuelve las probabilidades y el modelo utilizado
     return {
         "probabilidad_participante1": (
             round(probabilidad1, 2)
